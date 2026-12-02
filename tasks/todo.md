@@ -554,3 +554,14 @@
   - Result: 通过。`app-phone/build.gradle` 的签名配置改为三档解析（环境变量 → `keystore.properties` → debug 兜底），四项齐全才命中；`.github/workflows/release.yml` 负责还原 keystore、构建、校验指纹、上传产物、按标签发 Release；`.gitignore` 排除 `keystore.properties` 与证书文件。四个 secrets 已写入仓库：`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`
   - 踩坑: ① `gh secret set` 传 2.7KB 的 base64 要用 stdin（`base64 -i x.jks | tr -d '\n' | gh secret set ...`），命令行参数容易踩上限；② `workflow_dispatch` 能跑不代表标签路径能跑——`发布到 GitHub Release` 步骤有 `if: startsWith(github.ref, 'refs/tags/')`，必须真打一个标签才会执行，用临时标签验证后清理掉最稳；③ `gh release create` 对已存在的 release 会失败，重复推送同一标签时要先 `gh release view` 判断再 `upload --clobber`；④ Actions 的 `actions/*@v4` 已被强制跑在 Node 24 上并告警，升级到 checkout@v7 / setup-java@v6 / upload-artifact@v7 / cache@v6 后告警消失
   - Files: app-phone/build.gradle, .github/workflows/release.yml, .gitignore, SPEC.md
+
+- [x] Task 72: 补 README，并把 v1.0.0 重新打到含 CI 的提交上发布
+  - Acceptance: 仓库根有 README，开篇即说明 Android 4.4（API 19）支持并以具体取舍支撑（不是「调低 compileSdk」式的说法）；v1.0.0 指向含 CI 与 README 的最新提交，Release 上挂签名产物
+  - Verify:
+    - README 结构性核验：目标机型与 minSdk 由来 → 六条 4.4 相关取舍对照表 → 播放/画面/旋转/布局/元信息/车机/主题七块特点 → 构建与产物体积 → 项目结构 → 已知边界 → 第三方
+    - `gh api repos/.../readme` 返回 `README.md 8489 字节`，GitHub 已识别
+    - 重打标签：`git push origin :refs/tags/v1.0.0` → 本地删除 → 在 `bc67c66` 重建 annotated tag → 推送；`git ls-remote` 显示 `refs/tags/v1.0.0^{}` = `bc67c666…`
+    - 发布流水线（run 46924344277）绿：1m2s，`发布到 GitHub Release` 执行；`gh release view v1.0.0` 显示 `draft=false pre=false`、资产 `app-phone-universal-release.apk` 38 MB
+    - 仓库 topics 补齐：android / android-4-4 / java / libvlc / music-player / video-player / offline
+  - Result: 通过。README 以「为什么它在 4.4 上还能用」为骨架，逐条对上项目里真实存在的实现选择（零 AndroidX、`ToggleSwitch`/`PlayerSeekBar` 自绘、三级降级链、API 守卫、API 19 静态媒体键接收器、传统 mipmap），避免写成泛泛的功能清单
+  - Files: README.md, tasks/todo.md
