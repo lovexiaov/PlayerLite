@@ -10,6 +10,22 @@
 
 ---
 
+## 下载
+
+正式包在 [Releases](https://github.com/lovexiaov/PlayerLite/releases/latest) 页，按 ABI 拆分：
+
+| 文件 | 体积 | 适用 |
+| --- | --- | --- |
+| `app-phone-armeabi-v7a-release.apk` | 19 MB | 2015 年前后的老手机、老车机（先试这个） |
+| `app-phone-arm64-v8a-release.apk` | 20 MB | 明确知道是 64 位设备 |
+| `app-phone-universal-release.apk` | 38 MB | 不确定 ABI，两个 `.so` 都在 |
+
+三个包 `versionCode` 相同，可互相 `-r` 覆盖安装。签名证书 SHA-256 固定为 `9C:38:8F:10:…:DE:6B`，可用 `apksigner verify --print-certs` 自查。
+
+老车机侧载：FAT32 U 盘建 `appsinstall` 文件夹放 APK，拨号盘输 `95279527` 进工程模式安装。
+
+---
+
 ## 为什么它在 4.4 上还能用
 
 低版本 Android 不是「把 compileSdk 调低」就能跑。这个项目在实现层面做了这些取舍：
@@ -99,7 +115,7 @@ content:// Uri  →  DATA 真实路径  →  libVLC 软解
 
 侧载老设备时用 universal 包最省事。只保留 `armeabi-v7a` / `arm64-v8a` 两个 ABI——libVLC 的 `.so` 占包体 99%，加一个 ABI 就多 20 MB。
 
-Release 页面三个包都会上传：确定设备是 ARM 时下对应的拆分包（省一半体积），不确定就下 universal。三个包 `versionCode` 相同，可互相 `-r` 覆盖安装。
+CI 会把这三个包一起传到 Release，下载选择见上面的[下载](#下载)小节。
 
 签名：本地默认用 debug keystore（能和已装的 debug 包互相覆盖，方便车机上反复替换）。推 `v*` 标签会触发 GitHub Actions 用 release keystore 签名并发布，见 `SPEC.md` 的「CI 发布」。
 
