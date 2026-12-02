@@ -565,3 +565,13 @@
     - 仓库 topics 补齐：android / android-4-4 / java / libvlc / music-player / video-player / offline
   - Result: 通过。README 以「为什么它在 4.4 上还能用」为骨架，逐条对上项目里真实存在的实现选择（零 AndroidX、`ToggleSwitch`/`PlayerSeekBar` 自绘、三级降级链、API 守卫、API 19 静态媒体键接收器、传统 mipmap），避免写成泛泛的功能清单
   - Files: README.md, tasks/todo.md
+
+- [x] Task 73: Release 补上 ABI 拆分包
+  - Acceptance: `v*` 标签发布时 Release 上同时有 arm64-v8a / armeabi-v7a / universal 三个包，且三个包的签名都经过校验；缺包直接失败而不是静默少发
+  - Verify:
+    - 根因确认：CI 日志 `With the provided path, there will be 3 files uploaded`——三个包一直有构建、也在 Actions 产物（77 MB）里，只是发布步骤写死 `ls *universal-release*.apk | head -1`
+    - 改后重打 `v1.0.0`（run 46926434110，56s 绿）：`待上传` 列出 3 个包；`校验签名证书` 逐个校验三个包并输出「全部包的签名证书与 release keystore 一致」
+    - `gh release view v1.0.0`：`app-phone-arm64-v8a-release.apk 20 MB`、`app-phone-armeabi-v7a-release.apk 19 MB`、`app-phone-universal-release.apk 38 MB`
+  - Result: 通过。发布步骤改为 `shopt -s nullglob; APKS=(*-release.apk)`，数组长度不等于 3 就 `::error::` 退出，避免将来拆分包配置被改后静默只发一个；已有 release 时走 `gh release upload --clobber`（本次正好验证了该分支）
+  - 踩坑: 只验 universal 的指纹不够——拆分包各自独立签名，跳过校验就可能发出 debug 签名的包；`ls | head -1` 这种取一个的写法在多产物场景下会掩盖漏发
+  - Files: .github/workflows/release.yml, README.md
