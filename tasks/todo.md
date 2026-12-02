@@ -575,3 +575,16 @@
   - Result: 通过。发布步骤改为 `shopt -s nullglob; APKS=(*-release.apk)`，数组长度不等于 3 就 `::error::` 退出，避免将来拆分包配置被改后静默只发一个；已有 release 时走 `gh release upload --clobber`（本次正好验证了该分支）
   - 踩坑: 只验 universal 的指纹不够——拆分包各自独立签名，跳过校验就可能发出 debug 签名的包；`ls | head -1` 这种取一个的写法在多产物场景下会掩盖漏发
   - Files: .github/workflows/release.yml, README.md
+
+- [x] Task 74: 修复 Release 停在草稿态导致「看不到 release 包」
+  - Acceptance: 仓库 Releases 页面能直接看到 v1.0.0 与三个 APK；发布步骤自身保证不再产生草稿态残留
+  - Verify:
+    - 现象定位：`gh release view v1.0.0 --json isDraft` 返回 `true`。草稿 release 不出现在仓库 Releases 列表，只有有写权限的人在后台可见，表现为「没看到包」
+    - 资产其实早就在（`gh release view` 已列出 20/19/38 MB 三个包，URL 形如 `releases/download/untagged-b1b42b4e…`，`untagged-` 前缀即草稿态特征）
+    - `gh release edit v1.0.0 --draft=false` 后 `isDraft=false`，资产 URL 变为 `releases/download/v1.0.0/…`
+    - workflow 追责：`git log -S"--draft"` 无命中，草稿来自更早的手动验证；后续运行走 `gh release upload --clobber` 分支只换资产、不动发布状态，所以一直卡着
+    - 改后重打 `v1.0.0`（run 46927717534，1m10s 绿）：`发布到 GitHub Release` 末尾新增 `gh release edit --draft=false`，日志输出「已发布：…/releases/tag/v1.0.0」；`isDraft=false`、三包齐全、签名校验仍为「全部包的签名证书与 release keystore 一致」
+    - 发布说明从 `--generate-notes` 的单行 Full Changelog（首个 tag 没有前序可比）改为手写正文，`body` 长度 1709 字符
+  - Result: 通过。顺手补了两处「用户找不到东西」的根因：Release 正文只有一行 changelog、README 没有直接下载链接
+  - 踩坑: `gh release upload --clobber` 不是幂等的发布动作——它只替换资产，草稿仍是草稿；发布类脚本收尾必须显式置 `--draft=false`，不能依赖「上一次已经发过」
+  - Files: .github/workflows/release.yml, README.md, tasks/todo.md
