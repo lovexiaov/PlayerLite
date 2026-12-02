@@ -588,3 +588,15 @@
   - Result: 通过。顺手补了两处「用户找不到东西」的根因：Release 正文只有一行 changelog、README 没有直接下载链接
   - 踩坑: `gh release upload --clobber` 不是幂等的发布动作——它只替换资产，草稿仍是草稿；发布类脚本收尾必须显式置 `--draft=false`，不能依赖「上一次已经发过」
   - Files: .github/workflows/release.yml, README.md, tasks/todo.md
+
+- [x] Task 75: 仓库转公开，补 MIT 许可
+  - Acceptance: 未登录状态可访问仓库页、Releases 页与 APK 下载；仓库有明确许可证
+  - Verify:
+    - 公开前扫描：`git ls-files` 与 `git log --diff-filter=A` 均无 keystore / `.jks` / `local.properties` / `.env` / `secret`；明文口令扫描只命中 `${{ secrets.* }}` 引用（值不随代码公开）
+    - 邮箱、`/Users/xxx` 绝对路径、内网 IP 扫描：仅 `tasks/todo.md` 一处历史路径，无凭据
+    - `gh repo edit --visibility public` 后 `gh api` 返回 `visibility=PUBLIC`
+    - 匿名访问（`env -u GITHUB_TOKEN curl`）：仓库页 200、Release 页 200、Release API 返回 `draft=false` 且三个资产齐全
+    - 匿名下载 APK：`curl -r 0-1023` 返回 206、`xxd` 首 4 字节 `504b 0304`（PK 头），确认是真实可下载的 APK
+    - 补 `LICENSE`（MIT，2026 lovexiaov）+ README「许可」小节后，`gh api repos/... --jq .license.spdx_id` 返回 `MIT`；raw 匿名可读（README 9541 B）
+  - Result: 通过。公开前先做凭据扫描再改可见性——可见性变更不可逆，提交历史里的东西一旦公开就收不回
+  - Files: LICENSE, README.md, tasks/todo.md
