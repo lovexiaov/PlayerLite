@@ -543,3 +543,14 @@
   - Result: 通过。根因是「一次点击里塞了四次界面翻转」：① `playItem` 换队列时 `setPlaylist` 先广播 `notifyTrack(null)+IDLE`；②③④ 降级链每换一种读法都重新 `notifyTrack + notifyState(PREPARING)`。改法三条：`setPlaylist(list, false)` 静默版供「换完就播」的场景用；`play(index, source, retry)` 让内部重试只同步 `state` 不广播；占位图的收放改由「首帧上屏」驱动（`MEDIA_INFO_VIDEO_RENDERING_START` / libVLC `Event.Vout`，1.2s + 进度前进的兜底），并在视频换视频时直接停住上一帧、根本不铺占位
   - 踩坑: ① `onState(PLAYING)` 收占位是错的——`start()` 返回时首帧往往还没渲染，早收一帧就是一次黑屏；② 只用「停帧」不够稳：Surface 被系统重建（切 tab 回视频、进出播放页）后里面那帧就没了，必须由 `surfaceCreated` 把占位补回来；③ 判断「画面有没有跳」不能只看亮度——占位图与彩条视频的亮度可能接近，要按 RGB 分别取值 + 帧间差分；④ 模拟器上 `screenrecord` 没有编码器（`err=-38`），只能 `adb shell` 内串行 `screencap`（约 250ms 一帧）连拍
   - Files: common/manager/PlaybackController.java, common/engine/VlcEngine.java, app-phone/ui/VideoControls.java, app-phone/ui/VideoStageHost.java, app-phone/ui/MainActivity.java, SPEC.md
+
+- [x] Task 71: release keystore 接入 GitHub（Actions secrets + 签名发布流水线）
+  - Acceptance: 仓库内不出现证书与口令；本地 `assembleRelease` 行为不变（仍 debug 签名可覆盖安装）；CI 上用正式证书签出 release 包并可用 `apksigner verify` 验到既定指纹；推 `v*` 标签自动产出 GitHub Release 并挂 universal 包
+  - Verify（GitHub Actions，ubuntu-latest + JDK 17）:
+    - `signingReport` 本地复核：`Variant: release → Store: /Users/marco/.android/debug.keystore, Alias: androiddebugkey`，未配 properties 时兜底逻辑生效
+    - 手动 dispatch（run 46922705065）绿：1m56s，`校验签名证书` 输出 `V2 Signer: certificate SHA-256 digest: 9c388f10d5cf491427f8221e35b38e5df9e8392d741d48ac820567efa4cbde6b`，与 keystore 一致；产物 `playerlite-release` 77 MB（3 个 APK）
+    - 升级 Action 版本后重跑（run 46923261968）绿：1m0s，无 Node 20 / setup-java v4 弃用告警
+    - 标签路径实测（临时标签 `v0.0.0-ci-test`）：`发布到 GitHub Release` 步骤执行成功，Release 挂 `app-phone-universal-release.apk`（38 MB）；验完已 `gh release delete --cleanup-tag` 删除，远端只剩 `v1.0.0`
+  - Result: 通过。`app-phone/build.gradle` 的签名配置改为三档解析（环境变量 → `keystore.properties` → debug 兜底），四项齐全才命中；`.github/workflows/release.yml` 负责还原 keystore、构建、校验指纹、上传产物、按标签发 Release；`.gitignore` 排除 `keystore.properties` 与证书文件。四个 secrets 已写入仓库：`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`
+  - 踩坑: ① `gh secret set` 传 2.7KB 的 base64 要用 stdin（`base64 -i x.jks | tr -d '\n' | gh secret set ...`），命令行参数容易踩上限；② `workflow_dispatch` 能跑不代表标签路径能跑——`发布到 GitHub Release` 步骤有 `if: startsWith(github.ref, 'refs/tags/')`，必须真打一个标签才会执行，用临时标签验证后清理掉最稳；③ `gh release create` 对已存在的 release 会失败，重复推送同一标签时要先 `gh release view` 判断再 `upload --clobber`；④ Actions 的 `actions/*@v4` 已被强制跑在 Node 24 上并告警，升级到 checkout@v7 / setup-java@v6 / upload-artifact@v7 / cache@v6 后告警消失
+  - Files: app-phone/build.gradle, .github/workflows/release.yml, .gitignore, SPEC.md

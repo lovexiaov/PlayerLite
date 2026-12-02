@@ -43,7 +43,9 @@
 - Dependencies: AGP 构建插件 + libVLC（传递依赖被 `transitive = false` 短路，不引入 AndroidX / Kotlin）
 - Packaging: `splits.abi` 按 `armeabi-v7a` / `arm64-v8a` 各打一个包，另留一份 universal 包；
   各包 versionCode 相同，保证全量包与拆分包可互相 `-r` 覆盖安装。release 构建开启 R8 + 资源压缩 +
-  `resConfigs 'zh'`，并沿用本机 debug keystore 签名（V1+V2，minSdk 19 可装），与已装的 debug 包同签名可 `-r` 覆盖。
+  `resConfigs 'zh'`。签名凭据按「环境变量 `PLAYERLITE_KEYSTORE_*` → 根目录 `keystore.properties` →
+  本机 debug keystore」顺序解析：本地什么都不配时沿用 debug 签名（V1+V2，minSdk 19 可装），与已装的
+  debug 包同签名可 `-r` 覆盖；CI 走 Actions secrets 注入正式证书。
   libVLC AAR 里 arm64 的 `libc++_shared.so` 带 debug_info，用 `llvm-strip --strip-unneeded` 后的版本
   在 `app-phone/src/main/jniLibs` 中覆盖，升级 libVLC 时需重新生成
 
@@ -61,7 +63,7 @@
 # 安装到已连接设备
 ./gradlew installDebug
 
-# release 包（R8 混淆 + 资源压缩 + debug keystore 签名）
+# release 包（R8 混淆 + 资源压缩；签名按下面的凭据顺序解析）
 ./gradlew assembleRelease
 
 # 输出 APK（按 ABI 拆包）
@@ -75,7 +77,29 @@ app-phone/build/outputs/apk/release/app-phone-universal-release.apk # 39 MB，�
 
 `installDebug` 会按设备 ABI 自动挑对应的拆分包；手动侧载时给 Intel/未知设备用 universal 包。
 release 包的 R8 映射表在 `app-phone/build/outputs/mapping/release/mapping.txt`（排查线上堆栈时保留）。
-正式发布前应把 `signingConfigs.release` 换成自己保管的 keystore；当前沿用 debug 签名只为侧载覆盖安装。
+
+### 签名凭据
+
+`app-phone/build.gradle` 按以下顺序取签名配置，四项（路径 / 库口令 / 别名 / 密钥口令）齐全才算命中，
+否则整组回落到下一档：
+
+| 顺序 | 来源 | 用途 |
+| --- | --- | --- |
+| 1 | 环境变量 `PLAYERLITE_KEYSTORE_PATH`、`PLAYERLITE_KEYSTORE_PASSWORD`、`PLAYERLITE_KEY_ALIAS`、`PLAYERLITE_KEY_PASSWORD` | CI |
+| 2 | 根目录 `keystore.properties`（已 gitignore）同名字段 `storeFile` / `storePassword` / `keyAlias` / `keyPassword` | 本机正式签名 |
+| 3 | `~/.android/debug.keystore` | 侧载自测兜底 |
+
+**本机默认不配 1、2 两档**，所以 `assembleRelease` 出来的包与 debug 签名相同，能 `-r` 覆盖已装的 debug 包。
+一旦本机建了 `keystore.properties`，包会改用正式证书，届时覆盖安装会失败，须先卸载。
+
+### CI 发布
+
+`.github/workflows/release.yml`：推 `v*` 标签或手动 `workflow_dispatch` 触发，ubuntu + JDK 17 上
+base64 还原 keystore → `assembleRelease` → `apksigner verify` 校验证书 SHA-256 指纹（不匹配直接失败，
+防止口令错误静默退化成 debug 签名）→ 上传产物；标签构建额外创建 GitHub Release 并挂 universal 包。
+
+仓库 secrets：`KEYSTORE_BASE64`（`.jks` 的 base64）、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+证书文件与口令**不入库**，`.gitignore` 已排除 `keystore.properties`、`*.jks`、`*.keystore`、`*.p12`。
 
 ## Project Structure
 
