@@ -149,6 +149,13 @@ tasks/                     # 任务与验收记录
 
 `docs/prototype/player-lite.html`（定稿）与 `folder-browse.html` 是纯前端原型，浏览器直接打开即可交互，也是 UI 验收的基准。
 
+## 参与
+
+- **报 bug**：[issue 表单](https://github.com/lovexiaov/PlayerLite/issues/new/choose)会要求填设备型号、Android 版本、安装的包和问题区域——这个项目的问题几乎都与具体机型、具体片源相关，缺了没法定位
+- **改代码**：先读 [CONTRIBUTING](.github/CONTRIBUTING.md)，里面有七条硬约束（零 AndroidX、minSdk 19、API 守卫、尺寸走资源表等）以及每条约束的由来
+- **安全问题**：走私密渠道，见 [SECURITY](.github/SECURITY.md)，别开公开 issue
+- **版本变化**：见 [CHANGELOG](CHANGELOG.md)
+
 ## 许可
 
 本项目以 [MIT](LICENSE) 许可发布，可自由使用、修改与再分发，保留版权声明即可。
