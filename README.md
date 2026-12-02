@@ -148,3 +148,10 @@ tasks/                     # 任务与验收记录
 ## 设计稿
 
 `docs/prototype/player-lite.html`（定稿）与 `folder-browse.html` 是纯前端原型，浏览器直接打开即可交互，也是 UI 验收的基准。
+
+## 许可
+
+本项目以 [MIT](LICENSE) 许可发布，可自由使用、修改与再分发，保留版权声明即可。
+
+第三方组件 libVLC 单独遵循 LGPLv2.1，见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+
