@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PlayerLite</string>
+
+    <!-- 主导航 -->
+    <string name="tab_audio">音乐</string>
+    <string name="tab_video">视频</string>
+    <string name="library_title">媒体库</string>
+    <string name="count_audio">%1$d 首</string>
+    <string name="count_video">%1$d 个</string>
+    <string name="count_empty">—</string>
+
+    <!-- 扫描与空态 -->
+    <string name="scanning">正在扫描…</string>
+    <string name="scan_denied">未授予存储权限，无法扫描本地媒体</string>
+    <string name="scan_failed_hint">扫描本地媒体失败，请重试</string>
+    <string name="scan_empty">没有找到本地媒体</string>
+    <string name="action_rescan">重新扫描</string>
+    <string name="action_grant">授予权限</string>
+    <string name="action_retry">重试</string>
+    <string name="action_next_item">下一条</string>
+
+    <!-- 播放状态 -->
+    <string name="state_idle">未选择媒体</string>
+    <string name="state_preparing">准备中…</string>
+    <string name="state_playing">播放中</string>
+    <string name="state_paused">已暂停</string>
+    <string name="state_ended">已播放完毕</string>
+    <string name="state_error">播放失败</string>
+    <string name="state_error_hint">无法解码该文件，可尝试下一条</string>
+    <string name="now_playing">正在播放</string>
+    <string name="now_playing_failed">无法播放</string>
+    <string name="next_up">下一首 · %1$s</string>
+    <string name="time_pair">%1$s / %2$s</string>
+
+    <!-- 播放控制（无障碍标签随状态变化） -->
+    <string name="action_play">播放</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_prev">上一曲</string>
+    <string name="action_next">下一曲</string>
+    <string name="action_prev_video">上一个视频</string>
+    <string name="action_next_video">下一个视频</string>
+    <string name="action_rewind">后退 10 秒</string>
+    <string name="action_forward">前进 10 秒</string>
+    <string name="action_fullscreen">全屏</string>
+    <string name="action_exit_fullscreen">退出全屏</string>
+    <string name="action_close_player">收起播放页</string>
+    <string name="action_shuffle">随机播放</string>
+    <string name="action_shuffle_on">随机播放：已开启</string>
+    <string name="action_repeat">循环模式：顺序播放</string>
+    <string name="action_repeat_all">循环模式：列表循环</string>
+    <string name="action_repeat_one">循环模式：单曲循环</string>
+    <string name="seek_label">播放进度</string>
+    <string name="action_toggle_controls">显示或隐藏控制层</string>
+
+    <!-- 舞台 -->
+    <string name="video_stage_hint">选择下方的视频开始播放</string>
+    <string name="video_meta">%1$s · 本地视频</string>
+    <string name="badge_preparing">正在准备播放…</string>
+    <string name="badge_paused">已暂停</string>
+    <string name="badge_ended">已播放完毕</string>
+
+    <!-- 设置 -->
+    <string name="action_more">更多设置</string>
+    <string name="settings_title">设置</string>
+    <string name="settings_cover">显示封面</string>
+    <string name="settings_cover_note">读取音频内嵌封面与视频首帧。关闭后改用几何封面，不再读文件。</string>
+    <string name="settings_cover_on">封面显示：已开启</string>
+    <string name="settings_cover_off">封面显示：已关闭</string>
+
+    <!-- 文件夹浏览 -->
+    <string name="view_mode_folder">文件夹</string>
+    <string name="view_mode_list">列表</string>
+    <string name="action_view_mode_folder">切换到文件夹视图</string>
+    <string name="action_view_mode_list">切换到列表视图</string>
+    <string name="folder_path_audio">音乐 / 一级目录 · 子目录自动铺平</string>
+    <string name="folder_path_video">视频 / 一级目录 · 子目录自动铺平</string>
+    <string name="folder_all_title">全部曲目（%1$d）</string>
+    <string name="folder_all_subtitle">整个%1$s集合 · 平铺播放</string>
+    <string name="folder_track_count">%1$d 首</string>
+    <string name="folder_subdir_count">%1$d 首 · %2$d 个子目录已自动铺平</string>
+    <string name="folder_play_desc">播放「%1$s」目录</string>
+    <string name="folder_play_all_desc">播放全部曲目</string>
+    <!-- 行首符号：纯视觉标记，不进翻译 -->
+    <string name="folder_lead_collapsed" translatable="false">▸</string>
+    <string name="folder_lead_expanded" translatable="false">▾</string>
+    <string name="folder_lead_all" translatable="false">≡</string>
+    <string name="track_lead" translatable="false">♪</string>
+
+    <!-- 列表项无障碍 -->
+    <string name="item_desc">%1$s，%2$s，%3$s</string>
+    <string name="item_desc_playing">%1$s，正在播放</string>
+
+    <!-- 歌词 -->
+    <string name="lyrics_none">未找到歌词</string>
+    <string name="lyrics_none_hint">把同名 .lrc 文件放在歌曲所在目录，就会自动加载</string>
+    <string name="lyrics_needs_access">需要「所有文件访问」权限才能读取歌曲所在目录</string>
+    <string name="lyrics_access_action">去授权</string>
+    <string name="lyrics_open_hint">轻点返回封面</string>
+
+    <!-- 歌曲信息 -->
+    <string name="meta_title">歌曲信息</string>
+    <string name="meta_title_label">标题</string>
+    <string name="meta_artist">艺术家</string>
+    <string name="meta_album">专辑</string>
+    <string name="meta_album_artist">专辑艺术家</string>
+    <string name="meta_year">年份</string>
+    <string name="meta_genre">流派</string>
+    <string name="meta_composer">作曲</string>
+    <string name="meta_track">音轨</string>
+    <string name="meta_disc">碟片</string>
+    <string name="meta_comment">注释</string>
+    <string name="meta_format">格式</string>
+    <string name="meta_bitrate">码率</string>
+    <string name="meta_sample_rate">采样率</string>
+    <string name="meta_channels">声道</string>
+    <string name="meta_bit_depth">位深</string>
+    <string name="meta_duration">时长</string>
+    <string name="meta_lyrics_source">歌词来源</string>
+    <string name="meta_path">文件路径</string>
+
+    <!-- 车机 / 线控物理键 -->
+    <string name="car_next">下一项：%1$s</string>
+    <string name="car_prev">上一项：%1$s</string>
+    <string name="car_play">继续播放</string>
+    <string name="car_pause">已暂停</string>
+    <string name="car_forward">快进 10 秒</string>
+    <string name="car_rewind">快退 10 秒</string>
+    <string name="car_empty">请先从列表选择一项</string>
+</resources>

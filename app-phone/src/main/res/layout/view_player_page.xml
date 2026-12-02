@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/playerPage"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_player_stage"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/playerTopBar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/appbar_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="@dimen/gap_sm"
+        android:paddingRight="@dimen/gap_sm">
+
+        <ImageButton
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:id="@+id/playerClose"
+            style="@style/Widget.PlayerLite.IconButton.Dark"
+            android:contentDescription="@string/action_close_player" />
+
+        <TextView
+            android:id="@+id/playerHeaderLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="@dimen/gap_xs"
+            android:layout_weight="1"
+            android:text="@string/now_playing"
+            android:textColor="#99F2F2F7"
+            android:textSize="13sp" />
+
+        <!-- 次级动作入口：随机 / 循环 / 歌曲信息收进这里，
+             主面板只留曲目、进度与三键 -->
+        <ImageButton
+            android:id="@+id/btnPlayerMore"
+            style="@style/Widget.PlayerLite.IconButton.Dark"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:contentDescription="@string/action_more" />
+    </LinearLayout>
+
+    <!-- 封面在高屏上居中于剩余空间：贴顶会让中段出现一整块空洞 -->
+    <FrameLayout
+        android:id="@+id/playerVisual"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- 横屏分栏时舞台占用的槽位（与封面共用这块视觉区）。
+             空占位不画东西，真正的舞台是根布局里常驻的 videoStage。 -->
+        <FrameLayout
+            android:id="@+id/stageSlotPanel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <View
+            android:id="@+id/playerCover"
+            android:layout_width="@dimen/cover_big"
+            android:layout_height="@dimen/cover_big"
+            android:layout_gravity="center" />
+
+        <!-- 歌词与封面共用这块区域：轻点封面切歌词，轻点歌词切回封面 -->
+        <cn.lovexiaov.lite.player.ui.LyricsView
+            android:id="@+id/playerLyrics"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/lyricsEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/lyricsEmptyText"
+                style="@style/Text.PlayerHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxWidth="@dimen/lyrics_hint_max_width" />
+
+            <TextView
+                android:id="@+id/lyricsAccess"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_md"
+                android:background="@drawable/bg_pill_dark"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingLeft="@dimen/lyrics_access_padding_h"
+                android:paddingRight="@dimen/lyrics_access_padding_h"
+                android:paddingTop="@dimen/lyrics_access_padding_v"
+                android:paddingBottom="@dimen/lyrics_access_padding_v"
+                android:textColor="@color/stage_text"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- 面板正文：标题 / 进度 / 传输键。横屏播视频时整块收起，
+         把高度让给画面（控制权交给画面上的浮层，避免两套控件重复）。 -->
+    <LinearLayout
+        android:id="@+id/playerPanelBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/gap_md"
+        android:paddingLeft="@dimen/player_panel_padding_h"
+        android:paddingRight="@dimen/player_panel_padding_h">
+
+        <TextView
+            android:id="@+id/playerTitle"
+            style="@style/Text.PlayerTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/playerArtist"
+            style="@style/Text.PlayerMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/player_meta_row_gap" />
+
+        <!-- 下一首与异常状态共用一行：正常播放时这里只有“下一首”，
+             准备中 / 播放失败才在右侧补一条状态，不额外占一层 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/gap_xs"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/playerNext"
+                style="@style/Text.PlayerFaint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/playerState"
+                style="@style/Text.PlayerFaint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/gap_sm" />
+        </LinearLayout>
+
+        <cn.lovexiaov.lite.player.ui.PlayerSeekBar
+            android:id="@+id/playerSeek"
+            style="@style/Widget.PlayerLite.SeekBar.Dark"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/seek_touch_height"
+            android:layout_marginTop="@dimen/gap_sm"
+            android:contentDescription="@string/seek_label" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/playerPosition"
+                style="@style/Text.PlayerFaint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="@dimen/spacer_height"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/playerDuration"
+                style="@style/Text.PlayerFaint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <!-- 传输控制只留三键：上一曲 / 播放 / 下一曲居中。
+             随机与循环是低频开关，收进右上角“更多”，不和主操作同级 -->
+        <LinearLayout
+            android:id="@+id/playerTransport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/gap_sm"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="@dimen/spacer_height"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:id="@+id/btnPrev"
+                style="@style/Widget.PlayerLite.IconButton.Dark"
+                android:contentDescription="@string/action_prev" />
+
+            <ImageButton
+                android:id="@+id/btnPlay"
+                android:layout_width="@dimen/play_big"
+                android:layout_height="@dimen/play_big"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:layout_marginRight="@dimen/gap_sm"
+                android:background="@drawable/bg_play_big"
+                android:contentDescription="@string/action_play"
+                android:padding="@dimen/player_play_padding"
+                android:scaleType="center" />
+
+            <ImageButton
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:id="@+id/btnNext"
+                style="@style/Widget.PlayerLite.IconButton.Dark"
+                android:contentDescription="@string/action_next" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="@dimen/spacer_height"
+                android:layout_weight="1" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

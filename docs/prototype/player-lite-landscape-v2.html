@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PlayerLite 横屏 UI 优化设计稿</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef1f5;
+      --surface: #ffffff;
+      --surface-2: #f4f6f9;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --faint: #9aa0a6;
+      --border: #dfe3e9;
+      --primary: #0066cc;
+      --primary-weak: #e8f1fc;
+      --danger: #c53434;
+      --success: #1f8a5b;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 8px 28px rgba(20, 28, 45, 0.10);
+      --gap: 18px;
+      --ui-touch: 56px;
+      --ui-edge: 16px;
+      --ui-title: 20px;
+      --ui-small: 12px;
+    }
+
+    body[data-mode="car"] {
+      --ui-touch: 64px;
+      --ui-edge: 24px;
+      --ui-title: 24px;
+      --ui-small: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font: inherit; }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    .shell { max-width: 1280px; margin: 0 auto; padding: 0 22px 60px; }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 24px 0 12px;
+    }
+    header h1 { margin: 0; font-size: 24px; line-height: 1.35; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    header .spacer { flex: 1; }
+
+    nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: var(--gap);
+    }
+    nav button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    nav button[aria-current="page"] {
+      background: var(--primary-weak);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+
+    .view { display: none; }
+    .view.is-active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: var(--gap);
+    }
+    .card h2 { margin: 0 0 6px; font-size: 18px; }
+    .card h3 { margin: 0 0 6px; font-size: 15px; }
+    .hint { margin: 0; color: var(--muted); font-size: 13px; }
+    .tag {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary-weak);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tag.warn { background: #fff1e8; color: #a24a16; }
+    .tag.ok { background: #e7f5ee; color: var(--success); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* ---------- 设备与屏幕 ---------- */
+    .device-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #05070b;
+      border-radius: 18px;
+      padding: var(--ui-edge);
+      box-shadow: 0 18px 44px rgba(8, 12, 22, 0.24);
+      overflow: hidden;
+    }
+    .device-frame::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px dashed rgba(127, 178, 229, 0);
+      border-radius: 12px;
+      pointer-events: none;
+      transition: border-color 0.2s;
+    }
+    body[data-mode="car"] .device-frame::after { border-color: rgba(127, 178, 229, 0.55); }
+
+    .screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 7px;
+      display: grid;
+      background: var(--surface-2);
+    }
+    .screen.is-current { grid-template-columns: 60fr 40fr; }
+    /* 音乐与视频共用同一套分栏与深色浏览层，切 tab 不换骨架 */
+    .screen.audio, .screen.video { grid-template-columns: 36fr 64fr; }
+    .screen.audio.is-collapsed { grid-template-columns: 82fr 18fr; }
+
+    .browse {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #fff;
+      color: #1d1d1f;
+    }
+    .browse.dark {
+      background: #10151d;
+      color: #f2f2f7;
+    }
+    .appbar {
+      height: 52px;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      padding: 0 var(--ui-edge);
+      gap: 10px;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+    .browse.dark .appbar { border-bottom-color: rgba(255,255,255,0.08); }
+    .appbar strong { font-size: var(--ui-title); font-weight: 600; }
+    .appbar .meta { margin-left: auto; color: var(--faint); font-size: var(--ui-small); }
+    .appbar .dot { color: var(--primary); font-size: 12px; }
+    .browse.dark .appbar .dot { color: #7fb2e5; }
+
+    .tabs {
+      height: 46px;
+      flex: 0 0 auto;
+      display: flex;
+      border-bottom: 1px solid rgba(0,0,0,0.07);
+      padding: 0 var(--ui-edge);
+    }
+    .browse.dark .tabs { border-bottom-color: rgba(255,255,255,0.08); }
+    .tab {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      color: var(--muted);
+      position: relative;
+    }
+    .browse.dark .tab { color: rgba(242,242,247,0.58); }
+    .tab.on { color: var(--primary); font-weight: 600; }
+    .browse.dark .tab.on { color: #f2f2f7; }
+    .tab.on::after {
+      content: "";
+      position: absolute;
+      left: 18%; right: 18%; bottom: 0;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+    }
+    .browse.dark .tab.on::after { background: #f2f2f7; }
+
+    .pathbar {
+      flex: 0 0 auto;
+      padding: 6px var(--ui-edge);
+      font-size: var(--ui-small);
+      color: var(--faint);
+      background: var(--surface-2);
+    }
+    .browse.dark .pathbar { background: #161d26; color: rgba(242,242,247,0.48); }
+
+    .list { flex: 1; min-height: 0; overflow: hidden; }
+    .track-row {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid rgba(0,0,0,0.055);
+      background: transparent;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px var(--ui-edge);
+      text-align: left;
+      cursor: pointer;
+    }
+    .browse.dark .track-row { border-bottom-color: rgba(255,255,255,0.05); }
+    .track-row:hover { background: rgba(0,102,204,0.055); }
+    .browse.dark .track-row:hover { background: rgba(127,178,229,0.10); }
+    .track-row.is-active { background: #eaf3fd; }
+    .browse.dark .track-row.is-active { background: rgba(127,178,229,0.16); }
+    .thumb {
+      width: 52px; height: 52px; flex: 0 0 52px;
+      border-radius: 6px;
+      background: #66727f;
+      position: relative;
+      overflow: hidden;
+    }
+    .thumb::before {
+      content: ""; position: absolute; width: 60%; height: 60%; right: -10%; top: -10%;
+      border-radius: 50%; background: rgba(255,255,255,0.28);
+    }
+    .thumb::after {
+      content: ""; position: absolute; width: 48%; height: 22%; left: 10%; bottom: 16%;
+      background: rgba(255,255,255,0.20);
+    }
+    .thumb[data-art="gold"] { background: #6b5633; }
+    .thumb[data-art="blue"] { background: #2c5878; }
+    .thumb[data-art="red"] { background: #74403d; }
+    .thumb[data-art="green"] { background: #3d6550; }
+    .track-meta { flex: 1; min-width: 0; }
+    .track-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .browse.dark .track-sub { color: rgba(242,242,247,0.48); }
+    .track-dur { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+    .browse.dark .track-dur { color: rgba(242,242,247,0.42); }
+    .playing-bar { width: 3px; align-self: stretch; background: var(--primary); border-radius: 2px; }
+    .browse.dark .playing-bar { background: #7fb2e5; }
+
+    /* ---------- 右栏：Now Playing 侧栏 ---------- */
+    .now {
+      position: relative;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: #10151d;
+      color: #f2f2f7;
+      padding: var(--ui-edge);
+      gap: 12px;
+      overflow: hidden;
+    }
+    .now-top { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+    .now-top .label { font-size: 13px; color: rgba(242,242,247,0.62); }
+    .now-top .spacer { flex: 1; }
+    .icon-btn {
+      width: var(--ui-touch);
+      height: var(--ui-touch);
+      min-width: var(--ui-touch);
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      color: #f2f2f7;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.16); }
+    .icon-btn.dark-disc { background: rgba(0,0,0,0.60); }
+    .icon-btn.primary { background: var(--primary); color: #fff; }
+    .icon-btn.small { width: 42px; height: 42px; min-width: 42px; }
+    .icon-btn svg { width: 22px; height: 22px; }
+
+    .now-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      padding: 4px 0 2px;
+    }
+    .cover {
+      width: 184px; height: 184px; flex: 0 0 184px;
+      border-radius: 8px;
+      background: #6b5633;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10);
+    }
+    .cover::before {
+      content: ""; position: absolute; width: 58%; height: 58%; right: -8%; top: -8%;
+      border-radius: 50%; background: rgba(255,255,255,0.26);
+    }
+    .cover::after {
+      content: ""; position: absolute; width: 50%; height: 24%; left: 12%; bottom: 18%;
+      background: rgba(255,255,255,0.18);
+    }
+    .cover[data-art="gold"] { background: #6b5633; }
+    .cover[data-art="blue"] { background: #2c5878; }
+    .cover[data-art="red"] { background: #74403d; }
+    .cover[data-art="green"] { background: #3d6550; }
+    .now-title { font-size: var(--ui-title); font-weight: 600; line-height: 1.35; }
+    .now-artist { font-size: 14px; color: rgba(242,242,247,0.66); }
+
+    .next-line {
+      margin-top: 8px;
+      font-size: 12px;
+      color: rgba(242,242,247,0.50);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .next-line span { color: rgba(242,242,247,0.86); }
+
+    .progress-block { margin-top: auto; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 12px; color: rgba(242,242,247,0.55); font-variant-numeric: tabular-nums; }
+    .progress-line { height: 4px; border-radius: 4px; background: rgba(255,255,255,0.22); position: relative; margin: 8px 0; }
+    .progress-line::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: #f2f2f7; border-radius: 4px; }
+    .progress-line::after { content: ""; position: absolute; left: 38%; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); }
+
+    .transport {
+      display: flex; align-items: center; justify-content: center;
+      gap: calc(var(--ui-touch) / 5);
+      padding: 4px 0 2px;
+    }
+    .transport .primary {
+      width: calc(var(--ui-touch) + 10px);
+      height: calc(var(--ui-touch) + 10px);
+      min-width: calc(var(--ui-touch) + 10px);
+    }
+    .transport .pill {
+      display: flex; align-items: center; gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.07);
+    }
+    .transport .pill .icon-btn { width: 42px; height: 42px; min-width: 42px; }
+    .transport .pill .icon-btn svg { width: 18px; height: 18px; }
+
+    .more-pop {
+      display: none;
+      position: absolute;
+      right: var(--ui-edge);
+      bottom: calc(var(--ui-edge) + 96px);
+      background: #1b222c;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: rgba(242,242,247,0.82);
+      z-index: 8;
+    }
+    .more-open .more-pop { display: block; }
+    .now .more-pop { top: calc(var(--ui-edge) + 52px); bottom: auto; }
+
+    .is-collapsed .now { padding: 10px; align-items: center; }
+    .is-collapsed .now .now-top .label,
+    .is-collapsed .now .now-head > div:not(.cover),
+    .is-collapsed .now .next-line,
+    .is-collapsed .now .progress-labels,
+    .is-collapsed .now .progress-line,
+    .is-collapsed .now .transport .icon-btn:not(.primary) { display: none; }
+    .is-collapsed .now .now-head { flex-direction: column; }
+    .is-collapsed .now .cover { width: 62px; height: 62px; flex-basis: 62px; }
+    .is-collapsed .now .transport { margin-top: auto; }
+
+    /* ---------- 视频舞台 ---------- */
+    .stage {
+      position: relative;
+      min-width: 0;
+      background: #000;
+      overflow: hidden;
+    }
+    .stage-art {
+      position: absolute; inset: 0;
+      background:
+        linear-gradient(90deg, #c4203a 0 18%, #f0b429 18% 36%, #2f8f4e 36% 54%, #2f6fd0 54% 72%, #8b46b8 72% 100%);
+      opacity: 0.92;
+    }
+    .stage-art::after {
+      content: "";
+      position: absolute; left: 12%; right: 12%; top: 22%; bottom: 22%;
+      background: #fff;
+      border-radius: 50% 50% 46% 46%;
+      opacity: 0.88;
+    }
+    .stage-vignette {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.62), rgba(0,0,0,0) 26%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.78));
+    }
+    .stage-top {
+      position: absolute; top: 0; left: 0; right: 0;
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px var(--ui-edge);
+      color: #fff;
+      z-index: 3;
+    }
+    .stage-title { font-size: 15px; font-weight: 600; }
+    .stage-top .spacer { flex: 1; }
+
+    .stage-controls {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      z-index: 4;
+      padding: 0 var(--ui-edge) calc(var(--ui-edge) - 4px);
+      color: #fff;
+      transition: opacity 0.18s;
+    }
+    .controls-hidden .stage-controls { opacity: 0; pointer-events: none; }
+    .stage-controls .progress-labels { color: rgba(255,255,255,0.78); }
+    .stage-controls .progress-line { background: rgba(255,255,255,0.34); }
+    .stage-controls .transport { justify-content: space-between; }
+    .stage-controls .transport .right { display: flex; align-items: center; gap: 8px; }
+
+    .persistent-chip {
+      position: absolute;
+      left: var(--ui-edge);
+      right: var(--ui-edge);
+      bottom: calc(var(--ui-edge) - 4px);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.58);
+      color: #fff;
+      font-size: 12px;
+    }
+    .persistent-chip .line { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.28); position: relative; }
+    .persistent-chip .line::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 34%; background: #fff; border-radius: 3px; }
+    .controls-visible .persistent-chip { display: none; }
+
+    .stage-hint {
+      position: absolute; left: var(--ui-edge); bottom: calc(var(--ui-edge) + 54px);
+      z-index: 3;
+      font-size: 11px; color: rgba(255,255,255,0.64);
+    }
+    .controls-hidden .stage-hint { display: block; }
+    .controls-visible .stage-hint { display: none; }
+
+    .fs-exit {
+      position: absolute; right: var(--ui-edge); bottom: var(--ui-edge);
+      z-index: 7;
+    }
+    /* 右下常驻出口独占一条 56/64dp 宽的通道，控制条与胶囊都为其让位 */
+    .stage-fullscreen .stage-controls .transport { padding-right: calc(var(--ui-touch) + 14px); }
+    .stage-fullscreen .persistent-chip { right: calc(var(--ui-edge) + var(--ui-touch) + 14px); }
+
+    /* ---------- 现状诊断标注 ---------- */
+    .issue-dot {
+      position: absolute;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: #d64545;
+      color: #fff;
+      display: grid; place-items: center;
+      font-size: 12px; font-weight: 700;
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.7);
+      z-index: 9;
+    }
+    .issue-dot.d1 { left: 60%; top: 70%; }
+    .issue-dot.d2 { left: 76%; top: 26%; }
+    .issue-dot.d3 { left: 33%; top: 44%; }
+    .issue-dot.d4 { left: 50%; top: 8%; }
+    .issue-dot.d5 { left: 72%; top: 78%; }
+
+    .issue-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .issue-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface-2); }
+    .issue-item strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .issue-item span { font-size: 13px; color: var(--muted); }
+
+    /* ---------- 规格表 ---------- */
+    .spec-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .spec-table th, .spec-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .spec-table th { color: var(--muted); font-weight: 600; background: var(--surface-2); }
+    .source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .source-card { border-left: 4px solid var(--primary); background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
+    .source-card strong { display: block; font-size: 13px; }
+    .source-card span { font-size: 12px; color: var(--muted); }
+
+    #toastHost { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; z-index: 40; }
+    .toast {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-left: 4px solid var(--primary);
+      border-radius: 9px; box-shadow: var(--shadow);
+      padding: 10px 14px; font-size: 13px; max-width: 320px;
+    }
+    .toast[data-kind="error"] { border-left-color: var(--danger); }
+    .toast[data-kind="success"] { border-left-color: var(--success); }
+
+    footer { color: var(--faint); font-size: 12px; text-align: center; padding: 10px 0; }
+
+    @media (max-width: 760px) {
+      .shell { padding: 0 12px 40px; }
+      header { flex-wrap: wrap; }
+      .device-frame { aspect-ratio: auto; padding: 10px; }
+      .screen { height: 620px; grid-template-columns: 1fr !important; grid-template-rows: 1fr 1fr; }
+      .screen.audio.is-collapsed { grid-template-rows: 1fr 120px; }
+      .cover { width: 78px; height: 78px; flex-basis: 78px; }
+      .issue-dot.d1 { top: 62%; }
+      .issue-dot.d2 { top: 80%; }
+    }
+  </style>
+
+  <!-- @contract:manifest 起 -->
+  <script type="application/json" id="prototype-manifest">
+  {
+    "contract": "html-prototype/1.0",
+    "meta": {
+      "name": "PlayerLite 横屏 UI 优化设计稿",
+      "purpose": "复盘当前横屏问题，参照业界播放器做法，演示左浏览右播放、视频主区化、控制分组与车机大触控方案",
+      "device": "desktop+landscape-car",
+      "theme": "light",
+      "data": "demo-only",
+      "simplifications": [
+        "只展示横屏与全屏，不重做竖屏流程",
+        "曲目与封面为演示数据，不接真实媒体库",
+        "更多面板仅示意次级动作去向，不落地倍速与定时",
+        "本稿是交互与布局设计，不是 Android 实现"
+      ]
+    },
+    "views": [
+      {
+        "id": "review",
+        "label": "现状诊断",
+        "purpose": "用带标注的现状横屏截图说明问题，建立优化依据",
+        "entry": "初始视图",
+        "states": ["ready"]
+      },
+      {
+        "id": "audio",
+        "label": "优化方案·音乐",
+        "purpose": "演示音频横屏的左浏览右 Now Playing 侧栏、可折叠面板与去迷你条后的单一主控区",
+        "entry": "nav:audio",
+        "states": ["playing", "paused", "sidebar-expanded", "sidebar-collapsed"]
+      },
+      {
+        "id": "video",
+        "label": "优化方案·视频",
+        "purpose": "演示视频横屏的画面主区化、常驻进度胶囊与控制层显隐",
+        "entry": "nav:video",
+        "states": ["playing", "paused", "controls-hidden", "controls-visible"]
+      },
+      {
+        "id": "fullscreen",
+        "label": "全屏控制",
+        "purpose": "演示全屏态的主次控制分组、右下常驻退出口与车机安全边距",
+        "entry": "nav:fullscreen",
+        "states": ["playing", "paused", "controls-hidden", "controls-visible"]
+      },
+      {
+        "id": "spec",
+        "label": "规格与依据",
+        "purpose": "列出问题到优化的映射、业界案例依据与可核对的验收点",
+        "entry": "nav:spec",
+        "states": ["ready"]
+      }
+    ],
+    "actions": [
+      {
+        "id": "nav:review",
+        "kind": "navigate",
+        "label": "现状诊断",
+        "trigger": "[data-nav='review']",
+        "to": "review",
+        "does": "showView('review') 切换 .is-active 并更新导航 aria-current",
+        "feedback": "导航高亮到现状诊断，内容区显示带 5 处标注的现状横屏复盘"
+      },
+      {
+        "id": "nav:audio",
+        "kind": "navigate",
+        "label": "优化方案·音乐",
+        "trigger": "[data-nav='audio']",
+        "to": "audio",
+        "does": "showView('audio') 切换 .is-active 并更新导航 aria-current",
+        "feedback": "导航高亮到音乐方案，显示 36:64 分栏、深色浏览层与可折叠的 Now Playing 侧栏"
+      },
+      {
+        "id": "nav:video",
+        "kind": "navigate",
+        "label": "优化方案·视频",
+        "trigger": "[data-nav='video']",
+        "to": "video",
+        "does": "showView('video') 切换 .is-active 并更新导航 aria-current",
+        "feedback": "导航高亮到视频方案，显示 36:64 分栏与常驻进度胶囊"
+      },
+      {
+        "id": "nav:fullscreen",
+        "kind": "navigate",
+        "label": "全屏控制",
+        "trigger": "[data-nav='fullscreen']",
+        "to": "fullscreen",
+        "does": "showView('fullscreen') 切换 .is-active 并更新导航 aria-current",
+        "feedback": "导航高亮到全屏控制，显示控制分组与右下退出口"
+      },
+      {
+        "id": "nav:spec",
+        "kind": "navigate",
+        "label": "规格与依据",
+        "trigger": "[data-nav='spec']",
+        "to": "spec",
+        "does": "showView('spec') 切换 .is-active 并更新导航 aria-current",
+        "feedback": "导航高亮到规格与依据，显示问题映射表、业界参照与验收点"
+      },
+      {
+        "id": "toggle-car-mode",
+        "kind": "mutate",
+        "label": "切换车机大触控",
+        "trigger": "[data-action='toggle-car-mode']",
+        "to": null,
+        "does": "在 body 上切换 data-mode=car/normal，联动触控目标、边距、标题字号与安全区虚线",
+        "feedback": "设备框出现安全区虚线，按钮从 56dp 放大到 64dp，边距从 16dp 增到 24dp，并弹出模式提示"
+      },
+      {
+        "id": "toggle-sidebar",
+        "kind": "mutate",
+        "label": "折叠或展开播放侧栏",
+        "trigger": "[data-action='toggle-sidebar']",
+        "to": null,
+        "does": "切换 state.sidebar 并给所有 [data-sidebar-root] 加/去 is-collapsed，同时更新侧栏状态文本",
+        "feedback": "右栏收缩成封面加主播放键的窄轨或恢复完整 Now Playing，左栏同步变宽或复原"
+      },
+      {
+        "id": "select-track",
+        "kind": "mutate",
+        "label": "切换曲目",
+        "trigger": "[data-action='select-track']",
+        "to": null,
+        "does": "读取按钮上的 data-title/data-artist/data-art/data-next，调用 render() 同步标题、歌手、封面、一行下一首与列表高亮",
+        "feedback": "右栏标题、歌手、格式、封面、下一首与接下来两首预览一起变化，被点行出现播放指示条，并弹出切换提示"
+      },
+      {
+        "id": "play-pause",
+        "kind": "mutate",
+        "label": "播放或暂停",
+        "trigger": "[data-action='play-pause']",
+        "to": null,
+        "does": "翻转 state.playing，更新播放字形与 [data-state-host='player'] 的 data-state",
+        "feedback": "所有主播放键在播放/暂停间切换，状态文案同步变化，并弹出当前状态提示"
+      },
+      {
+        "id": "skip",
+        "kind": "mutate",
+        "label": "快退或快进十秒",
+        "trigger": "[data-action='skip']",
+        "to": null,
+        "does": "读取 data-delta 并更新进度提示文本，弹出对应方向的反馈",
+        "feedback": "提示区显示快退十秒或快进十秒，不变更多离播放状态"
+      },
+      {
+        "id": "toggle-controls",
+        "kind": "mutate",
+        "label": "切换控制层显隐",
+        "trigger": "[data-action='toggle-controls']",
+        "to": null,
+        "does": "切换 state.controls 并给所有 [data-controls-root] 加/去 controls-hidden，同步 data-state 与提示文案",
+        "feedback": "视频舞台的详细控制层淡出后只留常驻进度胶囊，再次点击恢复完整控制层"
+      },
+      {
+        "id": "toggle-more",
+        "kind": "feedback",
+        "label": "展开次级动作",
+        "trigger": "[data-action='toggle-more']",
+        "to": null,
+        "does": "切换 state.more 并给 [data-more-root] 加/去 more-open，显示或隐藏内联 more-pop",
+        "feedback": "随机、循环、定时等次级动作以小面板就地展开，不跳页也不弹窗"
+      },
+      {
+        "id": "enter-fullscreen",
+        "kind": "navigate",
+        "label": "进入全屏",
+        "trigger": "[data-action='enter-fullscreen']",
+        "to": "fullscreen",
+        "does": "showView('fullscreen') 并把 state.controls 设为 visible，模拟保留当前曲目与进度",
+        "feedback": "切到全屏视图；标题与曲目仍是当前选择，控制层可见，右下有常驻退出按钮"
+      },
+      {
+        "id": "exit-fullscreen",
+        "kind": "navigate",
+        "label": "退出全屏",
+        "trigger": "[data-action='exit-fullscreen']",
+        "to": "video",
+        "does": "showView('video') 并把 state.controls 设为 visible，模拟回到横屏停靠面板",
+        "feedback": "回到视频方案视图；当前曲目、播放状态与进度提示保持不变"
+      },
+      {
+        "id": "reset",
+        "kind": "reset",
+        "label": "重置演示数据",
+        "trigger": "[data-action='reset']",
+        "to": null,
+        "does": "恢复曲目、播放状态、侧栏、控制层与模式到初始值，并调用 showView('review')",
+        "feedback": "回到现状诊断视图，所有演示状态复位并弹出重置提示"
+      }
+    ],
+    "state": {
+      "container": "state",
+      "fields": {
+        "view": "review|audio|video|fullscreen|spec",
+        "mode": "normal|car",
+        "sidebar": "expanded|collapsed",
+        "playing": "boolean",
+        "controls": "visible|hidden",
+        "more": "boolean",
+        "track": "object"
+      },
+      "initial": {
+        "view": "review",
+        "mode": "normal",
+        "sidebar": "expanded",
+        "playing": true,
+        "controls": "visible",
+        "more": false,
+        "track": {
+          "title": "晴天",
+          "artist": "周杰伦 · 流行精选",
+          "format": "MP3 · 128 kbps · 44.1 kHz · 立体声",
+          "art": "gold",
+          "next": "稻香 · 周杰伦",
+          "queue": ["稻香 · 周杰伦", "夜曲 · 周杰伦"]
+        }
+      },
+      "resetBy": "reset"
+    },
+    "acceptance": [
+      "现状诊断视图标出至少五处可核对的横屏问题",
+      "音乐与视频 tab 的分栏同为 36:64、浏览层同为深色 #10151D，切换时只有右栏形态与数据变化",
+      "音乐方案里左下迷你条不再出现，右栏是唯一主控区",
+      "点击曲目会同步标题、歌手、封面、一行下一首与列表高亮",
+      "折叠侧栏后左栏扩展到 82%，并保留封面与主播放键",
+      "视频方案里画面占 64%，控制层淡隐后仍保留常驻进度胶囊；右下退出口与下一首横向错开，不重叠",
+      "进入与退出全屏都保留当前曲目和播放状态",
+      "车机模式把触控目标放大到 64dp、边距放大到 24dp 并显示安全区虚线",
+      "规格与依据视图列出五个业界参照来源和可核对的验收点"
+    ]
+  }
+  </script>
+  <!-- @contract:manifest 止 -->
+</head>
+
+<body data-mode="normal">
+  <!-- @contract:actions 作用域：本文件所有 data-action / data-nav 锚点都已登记 -->
+  <div class="shell">
+    <header>
+      <div style="flex:1">
+        <h1>PlayerLite 横屏 UI 优化设计稿</h1>
+        <p>现状复盘 · 业界参照 · 可点击方案｜目标：1280×720 车机横屏 / sw600dp 以上</p>
+      </div>
+      <button class="btn" type="button" data-action="toggle-car-mode" data-bind="modeLabel">车机大触控：关</button>
+    </header>
+
+    <nav aria-label="设计稿视图">
+      <button type="button" data-nav="review" aria-current="page">现状诊断</button>
+      <button type="button" data-nav="audio">优化方案·音乐</button>
+      <button type="button" data-nav="video">优化方案·视频</button>
+      <button type="button" data-nav="fullscreen">全屏控制</button>
+      <button type="button" data-nav="spec">规格与依据</button>
+    </nav>
+
+    <main>
+      <!-- @contract:views 起 -->
+      <section class="view is-active" data-view="review" data-purpose="复盘当前横屏五处设计问题" aria-label="现状诊断">
+        <div class="card" data-state="ready">
+          <h2>当前横屏：骨架对，层级不对</h2>
+          <p class="hint">保留了 3:2 分栏与同一套控制层，但横屏只是把竖屏两块拼在一起；播放、列表、导航三件事互相抢注意力。</p>
+          <div class="device-frame" style="margin-top:14px">
+            <div class="screen audio is-current">
+              <div class="browse">
+                <div class="appbar"><strong>媒体库</strong><span class="meta">1 个 · 文件夹</span></div>
+                <div class="tabs"><span class="tab">音乐</span><span class="tab on">视频</span></div>
+                <div class="pathbar">视频 / 一级目录 · 子目录自动铺平</div>
+                <div class="list">
+                  <div class="track-row"><span class="thumb" data-art="blue"></span><span class="track-meta"><span class="track-title">无声测试片</span><span class="track-sub">360p · 本地视频</span></span><span class="track-dur">0:40</span></div>
+                </div>
+                <div style="height:52px;border-top:1px solid rgba(0,0,0,.07);display:flex;align-items:center;justify-content:space-between;padding:0 16px">
+                  <span style="font-size:12px;color:#9aa0a6">晴天 · 0:02 / 0:30</span>
+                  <span style="font-size:12px;color:#0066cc">Ⅱ　▷|</span>
+                </div>
+              </div>
+              <div class="now">
+                <div class="now-top"><span style="font-size:18px">⌄</span><span class="label">正在播放</span></div>
+                <div class="now-head" style="justify-content:center;padding-top:28px">
+                  <div class="cover" data-art="blue"></div>
+                </div>
+                <div style="text-align:center;margin-top:26px">
+                  <div style="font-size:17px;font-weight:600">未选择媒体</div>
+                  <div style="font-size:12px;color:rgba(242,242,247,.42);margin-top:4px">未选择媒体</div>
+                </div>
+                <div class="progress-block" style="margin-top:auto">
+                  <div class="progress-labels"><span>0:00</span><span>0:00</span></div>
+                  <div class="progress-line"></div>
+                  <div class="transport">
+                    <span class="icon-btn small" style="opacity:.55">↝</span>
+                    <span class="icon-btn small" style="opacity:.55">|◁</span>
+                    <span class="icon-btn primary" style="opacity:.55">▶</span>
+                    <span class="icon-btn small" style="opacity:.55">▷|</span>
+                    <span class="icon-btn small" style="opacity:.55">↻</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span class="issue-dot d1">1</span><span class="issue-dot d2">2</span>
+            <span class="issue-dot d3">3</span><span class="issue-dot d4">4</span><span class="issue-dot d5">5</span>
+          </div>
+
+          <div class="issue-list" style="margin-top:14px">
+            <div class="issue-item"><strong>1 · 双播放控制源</strong><span>左下迷你条与右栏控制键同时出现，用户不知道该按哪一排；横屏右栏本就常驻，迷你条应让位。</span></div>
+            <div class="issue-item"><strong>2 · 右栏层级倒置</strong><span>128dp 封面居中占走视觉焦点，标题与格式却挤在下方；一瞥读不到“正在放什么”。</span></div>
+            <div class="issue-item"><strong>3 · 视频权重反了</strong><span>播放视频时画面只有 40%，左侧列表却大面积空白；当前媒体没有成为主角。</span></div>
+            <div class="issue-item"><strong>4 · 导航区拥挤</strong><span>app bar 的计数、文件夹、刷新、更多挤在 60% 栏顶部；tab 只承两项，却占了整行。</span></div>
+            <div class="issue-item"><strong>5 · 控件主次不分</strong><span>五个图标等距平铺，随机/循环与主播放同级；车机场景缺少大触控与安全边距。</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="audio" data-purpose="演示音频横屏侧栏与单一主控区" aria-label="优化方案·音乐">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <div><h2>音乐：左浏览，右 Now Playing</h2><p class="hint">右栏不再复制播放页，而是可折叠的侧栏；左下迷你条在横屏移除。分栏 36:64、深色浏览层与视频 tab 完全一致，切换时不换骨架，只换数据与右栏形态。点曲目、折叠、播放都可试。</p></div>
+            <span class="tag ok">方案 A</span>
+          </div>
+          <div class="device-frame">
+            <div class="screen audio" data-sidebar-root data-more-root>
+              <div class="browse dark">
+                <div class="appbar"><strong>媒体库</strong><span class="meta">4 首 · 文件夹</span><span class="dot">●</span></div>
+                <div class="tabs"><span class="tab on">音乐</span><span class="tab">视频</span></div>
+                <div class="pathbar">音乐 / 流行 · 子目录自动铺平</div>
+                <div class="list">
+                  <button class="track-row is-active" type="button" data-action="select-track" data-track-row data-title="晴天" data-artist="周杰伦 · 流行精选" data-format="MP3 · 128 kbps · 44.1 kHz · 立体声" data-art="gold" data-next="稻香 · 周杰伦">
+                    <span class="playing-bar"></span><span class="thumb" data-art="gold"></span><span class="track-meta"><span class="track-title">晴天</span><span class="track-sub">周杰伦 · 流行精选</span></span><span class="track-dur">0:30</span>
+                  </button>
+                  <button class="track-row" type="button" data-action="select-track" data-track-row data-title="稻香" data-artist="周杰伦 · 流行精选" data-format="MP3 · 192 kbps · 44.1 kHz · 立体声" data-art="green" data-next="夜曲 · 周杰伦">
+                    <span class="thumb" data-art="green"></span><span class="track-meta"><span class="track-title">稻香</span><span class="track-sub">周杰伦 · 流行精选</span></span><span class="track-dur">0:30</span>
+                  </button>
+                  <button class="track-row" type="button" data-action="select-track" data-track-row data-title="夜曲" data-artist="周杰伦 · 流行精选" data-format="FLAC · 888 kbps · 48 kHz · 立体声" data-art="blue" data-next="晴天 · 周杰伦">
+                    <span class="thumb" data-art="blue"></span><span class="track-meta"><span class="track-title">夜曲</span><span class="track-sub">周杰伦 · 流行精选</span></span><span class="track-dur">0:30</span>
+                  </button>
+                  <button class="track-row" type="button" data-action="select-track" data-track-row data-title="车载串烧A" data-artist="DJ · 车载DJ" data-format="MP3 · 128 kbps · 44.1 kHz · 立体声" data-art="red" data-next="晴天 · 周杰伦">
+                    <span class="thumb" data-art="red"></span><span class="track-meta"><span class="track-title">车载串烧A</span><span class="track-sub">DJ · 车载DJ</span></span><span class="track-dur">0:40</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="now" data-state-host="player" data-state="playing">
+                <div class="now-top">
+                  <button class="icon-btn small" type="button" data-action="toggle-sidebar" aria-label="折叠播放侧栏">⌄</button>
+                  <span class="label">正在播放</span>
+                  <span class="spacer"></span>
+                  <button class="icon-btn small" type="button" data-action="toggle-more" aria-label="更多次级动作">⋯</button>
+                </div>
+                <div class="now-head">
+                  <div class="cover" data-art="gold" data-bind="cover"></div>
+                  <div style="min-width:0">
+                    <div class="now-title" data-bind="trackTitle">晴天</div>
+                    <div class="now-artist" data-bind="trackArtist">周杰伦 · 流行精选</div>
+                    <div class="next-line">下一首 · <span data-bind="nextTrack">稻香 · 周杰伦</span></div>
+                  </div>
+                </div>
+                <div class="progress-block">
+                  <div class="progress-labels"><span>0:02</span><span>0:30</span></div>
+                  <div class="progress-line"></div>
+                  <div class="transport">
+                    <button class="icon-btn" type="button" data-action="select-track" data-title="夜曲" data-artist="周杰伦 · 流行精选" data-format="FLAC · 888 kbps · 48 kHz · 立体声" data-art="blue" data-next="晴天 · 周杰伦" aria-label="上一首">|◁</button>
+                    <button class="icon-btn primary" type="button" data-action="play-pause" aria-label="播放或暂停"><span data-bind="playGlyph">Ⅱ</span></button>
+                    <button class="icon-btn" type="button" data-action="select-track" data-title="稻香" data-artist="周杰伦 · 流行精选" data-format="MP3 · 192 kbps · 44.1 kHz · 立体声" data-art="green" data-next="夜曲 · 周杰伦" aria-label="下一首">▷|</button>
+                  </div>
+                </div>
+                <div class="more-pop">随机 / 循环 / 定时 / 歌曲信息　<span class="tag warn">示意</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="hint" style="margin-top:12px">右栏只留三块：顶部状态行、曲目块（封面 + 标题/歌手/一行下一首）、进度 + 三键。播放状态由主键字形表达，格式与队列详情收进“更多 / 歌曲信息”，不再和主控抢位置。折叠后仅保留封面与主播放键。</p>
+        </div>
+      </section>
+
+      <section class="view" data-view="video" data-purpose="演示视频横屏画面主区化与控制显隐" aria-label="优化方案·视频">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <div><h2>视频：画面升为主区，列表退为“接下来”</h2><p class="hint">分栏从 60:40 调成 36:64；控制层淡隐后保留一条进度胶囊，避免 YouTube 横屏那种进度被推荐条遮住的问题。</p></div>
+            <span class="tag ok">方案 B</span>
+          </div>
+          <div class="device-frame">
+            <div class="screen video" data-controls-root data-state-host="controls" data-state="controls-visible" data-more-root>
+              <div class="browse dark">
+                <div class="appbar"><strong>媒体库</strong><span class="meta">1 个 · 文件夹</span></div>
+                <div class="tabs"><span class="tab">音乐</span><span class="tab on">视频</span></div>
+                <div class="pathbar">接下来 · 同级目录自动铺平</div>
+                <div class="list">
+                  <button class="track-row is-active" type="button" data-action="select-track" data-track-row data-title="无声测试片" data-artist="本地视频 · 360p" data-format="MP4 · H.264 · 无音轨 · 0:40" data-art="blue" data-next="海边散步 · 1080p">
+                    <span class="playing-bar"></span><span class="thumb" data-art="blue"></span><span class="track-meta"><span class="track-title">无声测试片</span><span class="track-sub">本地视频 · 360p</span></span><span class="track-dur">0:40</span>
+                  </button>
+                  <button class="track-row" type="button" data-action="select-track" data-track-row data-title="海边散步" data-artist="1080p · 本地视频" data-format="MP4 · H.264 · AAC · 5:56" data-art="green" data-next="无声测试片 · 本地视频">
+                    <span class="thumb" data-art="green"></span><span class="track-meta"><span class="track-title">海边散步</span><span class="track-sub">1080p · 本地视频</span></span><span class="track-dur">5:56</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="stage" data-state-host="player" data-state="playing">
+                <div class="stage-art"></div><div class="stage-vignette"></div>
+                <div class="stage-top">
+                  <span class="stage-title">无声测试片</span>
+                  <span class="spacer"></span>
+                  <button class="icon-btn small" type="button" data-action="enter-fullscreen" aria-label="进入全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9V5H9"/><path d="M15 5H19V9"/><path d="M19 15V19H15"/><path d="M9 19H5V15"/></svg></button>
+                </div>
+                <div class="stage-hint">点画面唤回控制层 · 右下退出全屏常驻</div>
+                <div class="stage-controls">
+                  <div class="progress-labels"><span>0:12</span><span>0:40</span></div>
+                  <div class="progress-line"></div>
+                  <div class="transport">
+                    <div class="pill">
+                      <button class="icon-btn" type="button" data-action="skip" data-delta="-10" aria-label="快退十秒">◀◀</button>
+                      <button class="icon-btn" type="button" data-action="toggle-more" aria-label="更多次级动作">⋯</button>
+                      <button class="icon-btn" type="button" data-action="skip" data-delta="10" aria-label="快进十秒">▶▶</button>
+                    </div>
+                    <button class="icon-btn primary" type="button" data-action="play-pause" aria-label="播放或暂停"><span data-bind="playGlyph">Ⅱ</span></button>
+                    <div class="right">
+                      <button class="icon-btn" type="button" data-action="toggle-controls" aria-label="隐藏控制层">隐藏</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="persistent-chip">
+                  <span data-bind="playGlyph">Ⅱ</span><span class="line"></span><span>0:12 / 0:40</span>
+                </div>
+                <div class="more-pop">倍速 / 画面比例　<span class="tag warn">示意</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="button" data-action="toggle-controls">隐藏 / 显示控制层</button>
+            <span class="hint" data-bind="controlsHint">当前：完整控制层</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="fullscreen" data-purpose="演示全屏主次控制与右下退出口" aria-label="全屏控制">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <div><h2>全屏：主操作居中，次级操作收进药丸</h2><p class="hint">沿用 YouTube 横屏的分组思路：次级动作不再平铺一排；进度条保持在底部可读区域，右下退出口常驻且自带暗底，控制条右侧留出让位通道，不与下一首重叠。</p></div>
+            <span class="tag ok">方案 C</span>
+          </div>
+          <div class="device-frame">
+            <div class="screen" style="display:block">
+              <div class="stage stage-fullscreen" data-controls-root data-state-host="controls" data-state="controls-visible" data-more-root style="position:absolute;inset:0">
+                <div class="stage-art"></div><div class="stage-vignette"></div>
+                <div class="stage-top">
+                  <span class="stage-title" data-bind="trackTitle">晴天</span>
+                  <span class="spacer"></span>
+                  <button class="icon-btn small" type="button" data-action="toggle-more" aria-label="更多设置">⋯</button>
+                </div>
+                <div class="stage-hint">控制层 3 秒淡隐 · 暂停常显 · 右下出口不淡隐</div>
+                <div class="stage-controls">
+                  <div class="progress-labels"><span>0:12</span><span>0:30</span></div>
+                  <div class="progress-line"></div>
+                  <div class="transport">
+                    <div class="pill">
+                      <button class="icon-btn" type="button" data-action="skip" data-delta="-10" aria-label="快退十秒">◀◀</button>
+                      <button class="icon-btn" type="button" data-action="select-track" data-title="夜曲" data-artist="周杰伦 · 流行精选" data-format="FLAC · 888 kbps · 48 kHz · 立体声" data-art="blue" data-next="晴天 · 周杰伦" aria-label="上一首">|◁</button>
+                      <button class="icon-btn" type="button" data-action="toggle-more" aria-label="更多次级动作">⋯</button>
+                    </div>
+                    <button class="icon-btn primary" type="button" data-action="play-pause" aria-label="播放或暂停"><span data-bind="playGlyph">Ⅱ</span></button>
+                    <div class="pill">
+                      <button class="icon-btn" type="button" data-action="select-track" data-title="稻香" data-artist="周杰伦 · 流行精选" data-format="MP3 · 192 kbps · 44.1 kHz · 立体声" data-art="green" data-next="夜曲 · 周杰伦" aria-label="下一首">▷|</button>
+                      <button class="icon-btn" type="button" data-action="skip" data-delta="10" aria-label="快进十秒">▶▶</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="persistent-chip">
+                  <span data-bind="playGlyph">Ⅱ</span><span class="line"></span><span>0:12 / 0:30</span>
+                </div>
+                <button class="icon-btn dark-disc fs-exit" type="button" data-action="exit-fullscreen" aria-label="退出全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5V9H5"/><path d="M15 5V9H19"/><path d="M19 15H15V19"/><path d="M5 15H9V19"/></svg></button>
+                <div class="more-pop">倍速（API 23+）/ 画面比例　<span class="tag warn">示意</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="button" data-action="toggle-controls">切换控制层显隐</button>
+            <button class="btn" type="button" data-action="exit-fullscreen">退出全屏</button>
+            <span class="hint" data-bind="controlsHint">当前：完整控制层</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="spec" data-purpose="列出优化映射、业界依据与验收点" aria-label="规格与依据">
+        <div class="card" data-state="ready">
+          <h2>问题 → 优化 → 依据</h2>
+          <p class="hint">所有优化都能对应到现状问题与外部参照；没有真实数据来源的动作不落地为按钮。</p>
+          <table class="spec-table" style="margin-top:12px">
+            <thead><tr><th>现状问题</th><th>优化动作</th><th>依据 / 参考</th></tr></thead>
+            <tbody>
+              <tr><td>迷你条与右栏双主控</td><td>横屏隐藏迷你条，右栏为唯一 Now Playing 主控区</td><td>Spotify 平板：左浏览、右可折叠 Now Playing 侧栏</td></tr>
+              <tr><td>右栏封面大、信息杂</td><td>只留封面 + 标题/歌手、进度、三键、一行下一首；状态与格式退到主键字形和歌曲信息浮层</td><td>Spotify / Apple Music 横屏：播放页一屏只保留一主操作与一条进度</td></tr>
+              <tr><td>视频画面只有 40%</td><td>视频时改为 36:64，左栏退为“接下来”列表</td><td>Material 断点：expanded 用两栏；Spotify：视频可放大并可收回侧栏</td></tr>
+              <tr><td>五键等距、主次不分</td><td>播放居中放大；次级动作收进左下药丸；仅视频保留 ±10s</td><td>YouTube 横屏：次级动作收进左下 pill，图标更大更圆</td></tr>
+              <tr><td>车机驾驶场景不适配</td><td>车机模式 64dp 触控、24dp 间距/边距、24sp 标题、安全区提示</td><td>Android for Cars：任务≤3 步、语音优先、停车视频 64dp/24dp/24sp</td></tr>
+              <tr><td>控制淡隐后读不到进度</td><td>常驻进度胶囊 + 右下自绘暗底出口；控制条与胶囊右侧各留 56/64dp + 14dp，与下一首错开</td><td>Android TV Leanback：传输控件可隐藏但状态可读；YouTube 进度必须可见</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>业界参照来源</h2>
+          <div class="source-grid" style="margin-top:12px">
+            <div class="source-card"><strong>Android Developers · Media detail &amp; playback</strong><span>大屏并排显示媒体集合与正在播放内容；支持边浏览边播放；列表-详情是标准形态。</span></div>
+            <div class="source-card"><strong>Spotify 平板 / 折叠屏改版</strong><span>右侧约 2/5 的可折叠 Now Playing 侧栏；横竖屏重构而非拉伸；视频可最小化回侧栏。</span></div>
+            <div class="source-card"><strong>YouTube 20.42 横屏播放器</strong><span>次级动作收进左下药丸，图标更大更圆，暂停不再整体压暗；进度条不能被推荐条遮挡。</span></div>
+            <div class="source-card"><strong>Android TV 布局 / Leanback</strong><span>横屏布局、导航置左右、5% 安全区、远处可读的高对比文字、传输控件自动显隐。</span></div>
+            <div class="source-card"><strong>Android for Cars · 媒体应用</strong><span>任务≤3 步、语音优先、驾驶时音频优先；停车视频触控目标 64dp、间距/边距 24dp、文字≥24sp。</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>设计 tokens 与验收</h2>
+          <table class="spec-table" style="margin-top:12px">
+            <thead><tr><th>项</th><th>普通横屏</th><th>车机模式</th></tr></thead>
+            <tbody>
+              <tr><td>触控目标</td><td>56dp（主播放 66dp）</td><td>64dp（主播放 74dp）</td></tr>
+              <tr><td>安全边距</td><td>16dp</td><td>24dp，并显示安全区虚线</td></tr>
+              <tr><td>标题</td><td>20sp / 600</td><td>24sp / 600</td></tr>
+              <tr><td>分栏与配色</td><td>音乐 / 视频统一 36:64；浏览层统一深色 #10151D，右栏深色</td><td>同左，仅触控目标与边距放大</td></tr>
+              <tr><td>强调色</td><td>#0066CC；深底变体 #7FB2E5</td><td>同左，不新增第二套主题</td></tr>
+              <tr><td>文字</td><td>一级 #1D1D1F / #F2F2F7；二级 #6E6E73</td><td>同左，对比度不低于 4.5:1</td></tr>
+            </tbody>
+          </table>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" type="button" data-action="reset">重置演示数据</button>
+            <span class="tag ok">契约自检清单见 manifest.acceptance</span>
+          </div>
+        </div>
+      </section>
+      <!-- @contract:views 止 -->
+    </main>
+
+    <footer>设计稿 · 演示数据 · 不接后端 · 不修改现有实现</footer>
+  </div>
+
+  <div id="toastHost" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var initialTrack = {
+        title: "晴天",
+        artist: "周杰伦 · 流行精选",
+        format: "MP3 · 128 kbps · 44.1 kHz · 立体声",
+        art: "gold",
+        next: "稻香 · 周杰伦",
+        queue: ["稻香 · 周杰伦", "夜曲 · 周杰伦"]
+      };
+      var queues = {
+        "晴天": ["稻香 · 周杰伦", "夜曲 · 周杰伦"],
+        "稻香": ["夜曲 · 周杰伦", "晴天 · 周杰伦"],
+        "夜曲": ["晴天 · 周杰伦", "稻香 · 周杰伦"],
+        "车载串烧A": ["晴天 · 周杰伦", "夜曲 · 周杰伦"],
+        "无声测试片": ["海边散步 · 1080p", "晴天 · 周杰伦"],
+        "海边散步": ["无声测试片 · 本地视频", "晴天 · 周杰伦"]
+      };
+      var state = {
+        view: "review",
+        mode: "normal",
+        sidebar: "expanded",
+        playing: true,
+        controls: "visible",
+        more: false,
+        track: initialTrack
+      };
+
+      function q(sel) { return document.querySelector(sel); }
+      function qa(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+      function toast(message, kind) {
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.dataset.kind = kind || "info";
+        el.textContent = message;
+        q("#toastHost").appendChild(el);
+        window.setTimeout(function () { el.remove(); }, 2600);
+      }
+
+      function showView(name) {
+        var target = q('[data-view="' + name + '"]');
+        if (!target) return;
+        qa("[data-view]").forEach(function (v) { v.classList.toggle("is-active", v === target); });
+        qa("[data-nav]").forEach(function (b) {
+          if (b.dataset.nav === name) b.setAttribute("aria-current", "page");
+          else b.removeAttribute("aria-current");
+        });
+        state.view = name;
+        window.scrollTo(0, 0);
+      }
+
+      function render() {
+        document.body.dataset.mode = state.mode;
+        qa('[data-bind="modeLabel"]').forEach(function (el) {
+          el.textContent = "车机大触控：" + (state.mode === "car" ? "开" : "关");
+        });
+        qa('[data-bind="trackTitle"]').forEach(function (el) { el.textContent = state.track.title; });
+        qa('[data-bind="trackArtist"]').forEach(function (el) { el.textContent = state.track.artist; });
+        qa('[data-bind="trackFormat"]').forEach(function (el) { el.textContent = state.track.format; });
+        qa('[data-bind="nextTrack"]').forEach(function (el) { el.textContent = state.track.next; });
+        qa('[data-bind="queueOne"]').forEach(function (el) { el.textContent = state.track.queue[0]; });
+        qa('[data-bind="queueTwo"]').forEach(function (el) { el.textContent = state.track.queue[1]; });
+        qa('[data-bind="cover"]').forEach(function (el) { el.dataset.art = state.track.art; });
+        qa('[data-bind="playGlyph"]').forEach(function (el) { el.textContent = state.playing ? "Ⅱ" : "▶"; });
+        qa('[data-bind="playState"]').forEach(function (el) { el.textContent = state.playing ? "播放中" : "已暂停"; });
+        qa('[data-state-host="player"]').forEach(function (el) {
+          el.dataset.state = state.playing ? "playing" : "paused";
+        });
+
+        qa("[data-sidebar-root]").forEach(function (el) {
+          el.classList.toggle("is-collapsed", state.sidebar === "collapsed");
+        });
+        qa('[data-state-host="sidebar"]').forEach(function (el) {
+          el.dataset.state = state.sidebar === "collapsed" ? "sidebar-collapsed" : "sidebar-expanded";
+        });
+
+        qa("[data-controls-root]").forEach(function (el) {
+          el.classList.toggle("controls-hidden", state.controls === "hidden");
+          el.classList.toggle("controls-visible", state.controls === "visible");
+        });
+        qa('[data-state-host="controls"]').forEach(function (el) {
+          el.dataset.state = state.controls === "hidden" ? "controls-hidden" : "controls-visible";
+        });
+        qa('[data-bind="controlsHint"]').forEach(function (el) {
+          el.textContent = state.controls === "hidden" ? "当前：仅常驻进度胶囊" : "当前：完整控制层";
+        });
+
+        qa("[data-more-root]").forEach(function (el) {
+          el.classList.toggle("more-open", state.more);
+        });
+
+        qa("[data-track-row]").forEach(function (row) {
+          row.classList.toggle("is-active", row.dataset.title === state.track.title);
+        });
+      }
+
+      document.addEventListener("click", function (event) {
+        var nav = event.target.closest("[data-nav]");
+        if (nav) { showView(nav.dataset.nav); return; }
+
+        var action = event.target.closest("[data-action]");
+        if (!action) return;
+        var name = action.dataset.action;
+
+        if (name === "toggle-car-mode") {
+          state.mode = state.mode === "car" ? "normal" : "car";
+          render();
+          toast(state.mode === "car" ? "已开启车机大触控：64dp 目标 / 24dp 边距" : "已回到普通横屏：56dp 目标 / 16dp 边距");
+          return;
+        }
+        if (name === "toggle-sidebar") {
+          state.sidebar = state.sidebar === "collapsed" ? "expanded" : "collapsed";
+          render();
+          toast(state.sidebar === "collapsed" ? "播放侧栏已折叠，左栏扩展到 82%" : "播放侧栏已展开");
+          return;
+        }
+        if (name === "select-track") {
+          state.track = {
+            title: action.dataset.title,
+            artist: action.dataset.artist,
+            format: action.dataset.format,
+            art: action.dataset.art,
+            next: action.dataset.next,
+            queue: queues[action.dataset.title] || [action.dataset.next, "晴天 · 周杰伦"]
+          };
+          render();
+          toast("已切换到：" + state.track.title, "success");
+          return;
+        }
+        if (name === "play-pause") {
+          state.playing = !state.playing;
+          render();
+          toast(state.playing ? "继续播放" : "已暂停");
+          return;
+        }
+        if (name === "skip") {
+          var delta = Number(action.dataset.delta);
+          toast(delta < 0 ? "已快退 10 秒" : "已快进 10 秒");
+          return;
+        }
+        if (name === "toggle-controls") {
+          state.controls = state.controls === "hidden" ? "visible" : "hidden";
+          render();
+          toast(state.controls === "hidden" ? "控制层已淡隐，进度胶囊保留" : "控制层已恢复");
+          return;
+        }
+        if (name === "toggle-more") {
+          state.more = !state.more;
+          render();
+          toast(state.more ? "次级动作已就地展开" : "次级动作已收起");
+          return;
+        }
+        if (name === "enter-fullscreen") {
+          state.controls = "visible";
+          render();
+          showView("fullscreen");
+          toast("已进入全屏，曲目与进度保持");
+          return;
+        }
+        if (name === "exit-fullscreen") {
+          state.controls = "visible";
+          render();
+          showView("video");
+          toast("已退出全屏，播放未中断");
+          return;
+        }
+        if (name === "reset") {
+          state.mode = "normal";
+          state.sidebar = "expanded";
+          state.playing = true;
+          state.controls = "visible";
+          state.more = false;
+          state.track = initialTrack;
+          render();
+          showView("review");
+          toast("演示数据已重置");
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

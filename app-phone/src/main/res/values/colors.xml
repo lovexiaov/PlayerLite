@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 浏览层：音乐与视频共用这一组深色语义色；切 tab 只换数据，不换主题。
+         横屏设计稿确认「以视频样式为准」，浏览层不再单独做浅色一套。 -->
+    <color name="shell_bg">#FF0B0F16</color>
+    <color name="surface">#FF10151D</color>
+    <color name="surface_2">#FF161D26</color>
+    <color name="text_primary">#FFF2F2F7</color>
+    <color name="text_secondary">#A6F2F2F7</color>
+    <color name="text_tertiary">#73F2F2F7</color>
+    <color name="accent">#FF7FB2E5</color>
+    <color name="accent_bg">#1F7FB2E5</color>
+    <color name="divider">#14FFFFFF</color>
+    <color name="error">#FFFF8A80</color>
+    <color name="press_light">#1AFFFFFF</color>
+    <color name="switch_off">#3DFFFFFF</color>
+
+    <!-- 沉浸内容区：播放页与视频画面。浏览层转深后统一用 accent，
+         不再需要单独的深底强调色变体 -->
+    <color name="stage_bg">#FF10151D</color>
+    <color name="stage_bg_deep">#FF0A0E14</color>
+    <color name="stage_text">#FFF2F2F7</color>
+    <color name="stage_text_dim">#9EF2F2F7</color>
+    <color name="stage_text_faint">#73F2F2F7</color>
+    <color name="stage_press">#24FFFFFF</color>
+    <color name="stage_seek_track">#3DF2F2F7</color>
+    <color name="stage_scrim_top">#00000000</color>
+    <color name="stage_scrim_top_end">#8C000000</color>
+    <color name="stage_scrim_bottom">#00000000</color>
+    <color name="stage_scrim_bottom_end">#B3000000</color>
+</resources>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:orientation="vertical">
+
+    <!-- 顶边 2dp 进度线：不开播放页也能判断播到哪 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/mini_progress_height"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/miniProgress"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0"
+            android:background="@color/accent" />
+
+        <View
+            android:id="@+id/miniRest"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@color/divider" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="@dimen/gutter"
+        android:paddingRight="@dimen/gap_sm">
+
+        <View
+            android:id="@+id/miniCover"
+            android:layout_width="@dimen/cover_mini"
+            android:layout_height="@dimen/cover_mini" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="@dimen/gutter_small"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/miniTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/miniTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mini_time_gap"
+                android:singleLine="true"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:id="@+id/miniPlay"
+            style="@style/Widget.PlayerLite.IconButton"
+            android:contentDescription="@string/action_play" />
+
+        <ImageButton
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:id="@+id/miniNext"
+            style="@style/Widget.PlayerLite.IconButton"
+            android:contentDescription="@string/action_next" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,73 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'cn.lovexiaov.lite.player'
+    compileSdkVersion 33
+
+    defaultConfig {
+        applicationId 'cn.lovexiaov.lite.player'
+        minSdkVersion 19
+        targetSdkVersion 33
+        versionCode 1
+        versionName '1.0'
+
+        ndk {
+            // libVLC 的 so 很大（arm64 单个 libvlc.so 即 45MB）。
+            // 只保留真机在用的两个 ABI；要用 Intel 模拟器调试时临时加 x86_64。
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+
+        // 应用文字只有中文（default 即中文），丢掉库里用不到的其他语言资源。
+        resConfigs 'zh'
+    }
+
+    // 按 ABI 拆包：libVLC 的 so 占了包体的 99%，两个 ABI 各打一个包可以把单机安装量砍掉一半。
+    // universalApk 保留一份全量包，侧载和自动化脚本仍可用单文件安装。
+    // 刻意不给各 ABI 加 versionCode 偏移：本项目只侧载，不需要 Play 的多 APK 唯一版本号；
+    // 保持同号才能让「全量包 ↔ 拆分」互相 -r 覆盖安装，否则会被判成降级。
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a'
+            universalApk true
+        }
+    }
+
+    // 侧载包沿用本机 debug 签名：与已安装版本签名一致，可直接 -r 覆盖安装。
+    // 若日后要正式发布/上架，替换成自己保管、不会丢失的 release keystore。
+    signingConfigs {
+        release {
+            storeFile file("${System.properties['user.home']}/.android/debug.keystore")
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    // libVLC AAR 里的 arm64 libc++_shared.so 带完整 debug_info（8.8MB）。
+    // AGP 的 strip 任务跳过了它，所以这里放一份 llvm-strip --strip-unneeded
+    // 过的版本（1.1MB）在 jniLibs 中覆盖 AAR 的同名库；armeabi-v7a 那份本来就是 stripped。
+    // 升级 libVLC 版本后需重新生成该文件：
+    //   $NDK/toolchains/llvm/prebuilt/darwin_x86_64/bin/llvm-strip \
+    //       --strip-unneeded <AAR>/jni/arm64-v8a/libc++_shared.so -o \
+    //       app-phone/src/main/jniLibs/arm64-v8a/libc++_shared.so
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation project(':common')
+}

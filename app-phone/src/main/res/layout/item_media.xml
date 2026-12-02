@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/surface"
+    android:minHeight="@dimen/list_row_height">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="@dimen/row_padding_v"
+        android:paddingLeft="@dimen/gutter"
+        android:paddingRight="@dimen/gutter"
+        android:paddingTop="@dimen/row_padding_v">
+
+        <!-- 封面：无内嵌封面时由 MotifDrawable 绘制，不做任何 IO -->
+        <View
+            android:id="@+id/itemArt"
+            android:layout_width="@dimen/cover_row"
+            android:layout_height="@dimen/cover_row" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="@dimen/gutter_small"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/itemTitle"
+                style="@style/Text.RowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/itemSubtitle"
+                style="@style/Text.RowSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/row_subtitle_gap" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/itemPlaying"
+            android:layout_width="@dimen/playing_indicator"
+            android:layout_height="@dimen/playing_indicator"
+            android:layout_marginLeft="@dimen/gap_sm"
+            android:contentDescription="@string/state_playing"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/itemDuration"
+            style="@style/Text.RowDuration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="@dimen/gap_sm" />
+    </LinearLayout>
+
+    <!-- 分隔线从文字起始处开始，与封面右侧留白对齐；最后一行由适配器隐藏 -->
+    <View
+        android:id="@+id/itemDivider"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_hairline"
+        android:layout_gravity="bottom"
+        android:layout_marginLeft="@dimen/divider_inset"
+        android:background="#12000000" />
+</FrameLayout>

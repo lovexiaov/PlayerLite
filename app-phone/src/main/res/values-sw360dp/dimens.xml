@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 基准档（smallestWidth ≥ 360dp）：与 docs/prototype/player-lite.html 对齐，改这里即改 360dp 档。 -->
+    <dimen name="appbar_height">56dp</dimen>
+    <dimen name="tabs_height">48dp</dimen>
+    <dimen name="list_row_height">64dp</dimen>
+    <dimen name="mini_height">64dp</dimen>
+
+    <dimen name="cover_row">48dp</dimen>
+    <dimen name="cover_mini">44dp</dimen>
+    <dimen name="cover_big">268dp</dimen>
+    <dimen name="cover_land">128dp</dimen>
+    <dimen name="thumb_width">96dp</dimen>
+    <dimen name="thumb_height">54dp</dimen>
+
+    <dimen name="play_big">60dp</dimen>
+    <dimen name="play_mid">48dp</dimen>
+    <dimen name="touch_target">48dp</dimen>
+
+    <dimen name="gutter">16dp</dimen>
+    <dimen name="gutter_small">12dp</dimen>
+    <dimen name="gap_xs">4dp</dimen>
+    <dimen name="gap_sm">8dp</dimen>
+    <dimen name="gap_md">16dp</dimen>
+    <dimen name="gap_lg">24dp</dimen>
+
+    <dimen name="seek_track_height">4dp</dimen>
+    <dimen name="seek_thumb_size">14dp</dimen>
+    <!-- 必须与 seek_thumb_size 的一半保持一致：Android 4 的 Holo SeekBar
+         默认 thumbOffset=16dip（配 32dp 系统 thumb），小圆点会被截两端。 -->
+    <dimen name="seek_thumb_offset">7dp</dimen>
+    <dimen name="seek_touch_height">44dp</dimen>
+
+    <dimen name="divider_hairline">1dp</dimen>
+    <dimen name="spacer_height">1dp</dimen>
+
+    <!-- 列表行 -->
+    <dimen name="row_padding_v">8dp</dimen>
+    <dimen name="row_subtitle_gap">2dp</dimen>
+    <dimen name="playing_indicator">16dp</dimen>
+    <dimen name="divider_inset">76dp</dimen>
+    <dimen name="badge_margin">4dp</dimen>
+    <dimen name="playing_bar_width">3dp</dimen>
+    <dimen name="playing_bar_height">44dp</dimen>
+    <dimen name="folder_lead_width">24dp</dimen>
+    <dimen name="folder_divider_inset">52dp</dimen>
+    <dimen name="folder_track_min_height">48dp</dimen>
+    <dimen name="folder_track_padding_v">7dp</dimen>
+    <dimen name="folder_track_indent">52dp</dimen>
+    <dimen name="track_lead_width">20dp</dimen>
+    <dimen name="track_playing_size">14dp</dimen>
+    <dimen name="track_subtitle_gap">1dp</dimen>
+    <dimen name="empty_line_spacing">4dp</dimen>
+
+    <!-- 迷你条 / 顶栏 / tab -->
+    <dimen name="mini_progress_height">2dp</dimen>
+    <dimen name="mini_time_gap">2dp</dimen>
+    <dimen name="view_mode_padding_v">8dp</dimen>
+    <dimen name="view_mode_padding_h">10dp</dimen>
+    <dimen name="folder_path_padding_v">6dp</dimen>
+    <dimen name="panel_padding">12dp</dimen>
+    <dimen name="tab_indicator_height">3dp</dimen>
+    <dimen name="tab_indicator_radius">2dp</dimen>
+
+    <!-- 播放页 -->
+    <dimen name="player_panel_padding_h">20dp</dimen>
+    <dimen name="player_meta_row_gap">6dp</dimen>
+    <dimen name="player_play_padding">16dp</dimen>
+    <dimen name="lyrics_hint_max_width">260dp</dimen>
+    <dimen name="lyrics_access_padding_h">14dp</dimen>
+    <dimen name="lyrics_access_padding_v">6dp</dimen>
+    <dimen name="lyrics_inset">24dp</dimen>
+
+    <!-- 视频舞台 -->
+    <dimen name="stage_scrim_top">64dp</dimen>
+    <dimen name="stage_scrim_bottom">96dp</dimen>
+    <dimen name="stage_title_margin_start">14dp</dimen>
+    <dimen name="stage_title_margin_end">58dp</dimen>
+    <dimen name="stage_title_margin_top">12dp</dimen>
+    <dimen name="stage_control_padding_h">12dp</dimen>
+    <dimen name="stage_control_padding_v">8dp</dimen>
+    <dimen name="stage_time_width">46dp</dimen>
+    <dimen name="stage_chip_width">96dp</dimen>
+    <dimen name="stage_chip_gap">10dp</dimen>
+    <dimen name="stage_seek_height">36dp</dimen>
+    <dimen name="stage_spacer_height">1dp</dimen>
+    <dimen name="stage_bubble_padding_h">6dp</dimen>
+    <dimen name="stage_bubble_padding_v">2dp</dimen>
+    <dimen name="stage_play_padding">12dp</dimen>
+    <dimen name="stage_badge_padding_h">10dp</dimen>
+    <dimen name="stage_badge_padding_v">5dp</dimen>
+    <dimen name="stage_error_hint_gap">6dp</dimen>
+    <dimen name="stage_error_detail_gap">4dp</dimen>
+    <dimen name="stage_error_detail_max_width">260dp</dimen>
+    <dimen name="stage_error_action_gap">14dp</dimen>
+    <dimen name="stage_button_padding_h">18dp</dimen>
+    <dimen name="stage_button_padding_v">8dp</dimen>
+    <dimen name="stage_error_button_gap">10dp</dimen>
+
+    <!-- 自绘几何（dp 值，Java 侧经 UiDimens 转成 px） -->
+    <dimen name="motif_hairline">1dp</dimen>
+    <dimen name="motif_row_radius">6dp</dimen>
+    <dimen name="motif_row_ring">1.5dp</dimen>
+    <dimen name="motif_mini_radius">6dp</dimen>
+    <dimen name="motif_player_radius">8dp</dimen>
+    <dimen name="motif_player_ring">1dp</dimen>
+    <dimen name="motif_video_radius">4dp</dimen>
+    <dimen name="motif_video_ring">1dp</dimen>
+
+    <!-- 浮层 -->
+    <dimen name="meta_panel_padding_h">20dp</dimen>
+    <dimen name="meta_panel_padding_top">18dp</dimen>
+    <dimen name="meta_panel_padding_bottom">16dp</dimen>
+    <dimen name="meta_panel_corner">16dp</dimen>
+    <dimen name="meta_panel_width">320dp</dimen>
+    <dimen name="meta_scroll_gap">8dp</dimen>
+    <dimen name="meta_row_gap">7dp</dimen>
+    <dimen name="meta_label_width">72dp</dimen>
+    <dimen name="settings_panel_padding_h">20dp</dimen>
+    <dimen name="settings_panel_padding_top">18dp</dimen>
+    <dimen name="settings_panel_padding_bottom">16dp</dimen>
+    <dimen name="settings_panel_corner">16dp</dimen>
+    <dimen name="settings_panel_width">300dp</dimen>
+    <dimen name="settings_row_height">52dp</dimen>
+    <dimen name="settings_row_gap">6dp</dimen>
+    <dimen name="settings_toggle_width">48dp</dimen>
+    <dimen name="settings_toggle_height">28dp</dimen>
+    <dimen name="settings_note_line_spacing">2dp</dimen>
+    <dimen name="settings_note_gap">2dp</dimen>
+    <dimen name="player_cover_inset">8dp</dimen>
+    <dimen name="player_cover_min">72dp</dimen>
+</resources>

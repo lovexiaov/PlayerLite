@@ -1,0 +1,30 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'cn.lovexiaov.lite.player.core'
+    compileSdkVersion 33
+
+    defaultConfig {
+        minSdkVersion 19
+        targetSdkVersion 33
+        versionCode 1
+        versionName '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    // 软解兜底。libVLC 3.x 的 minSdk 是 17，能保住 API 19；它默认仍优先走 MediaCodec，
+    // 缺硬件解码器时才落到自带的 FFmpeg 模块。
+    // 传递依赖（androidx.legacy / kotlin-stdlib）本项目一处都用不到，直接短路，
+    // 避免把 AndroidX 和 Kotlin 运行时带进这个零依赖工程。
+    // 3.6.5 是同时满足「不要求 compileSdk 36」和「so 16KB 页对齐」的最近一版：
+    // 3.7.x 起 AAR 元数据要求编译期 API 36，与本工程的 AGP 7.4/compileSdk 33 冲突。
+    implementation('org.videolan.android:libvlc-all:3.6.5') {
+        transitive = false
+    }
+}

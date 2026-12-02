@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="blocksDescendants"
+    android:minHeight="@dimen/folder_track_min_height">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="@dimen/folder_track_padding_v"
+        android:paddingStart="@dimen/folder_track_indent"
+        android:paddingEnd="@dimen/gutter"
+        android:paddingTop="@dimen/folder_track_padding_v">
+
+        <TextView
+            android:id="@+id/trackLead"
+            android:layout_width="@dimen/track_lead_width"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/track_lead"
+            android:textColor="@color/text_tertiary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/gap_xs"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/trackTitle"
+                style="@style/Text.RowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/trackSubtitle"
+                style="@style/Text.RowSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/track_subtitle_gap" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/trackPlaying"
+            android:layout_width="@dimen/track_playing_size"
+            android:layout_height="@dimen/track_playing_size"
+            android:layout_marginStart="@dimen/gap_sm"
+            android:contentDescription="@string/state_playing"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/trackDuration"
+            style="@style/Text.RowDuration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/gap_sm" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/trackDivider"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_hairline"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="@dimen/folder_track_indent"
+        android:background="#12000000" />
+</FrameLayout>

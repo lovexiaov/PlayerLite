@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 常驻胶囊里的细进度：只借 ProgressBar 的进度语义，外观完全自绘，
+     避免 Holo 主题在 4.4 上把进度条画成系统蓝 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <corners android:radius="2dp" />
+            <solid android:color="#3DF2F2F7" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <corners android:radius="2dp" />
+                <solid android:color="#FFF2F2F7" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

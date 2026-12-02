@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+     width="24" height="24" role="img" aria-labelledby="title desc">
+  <title id="title">PlayerLite 启动图标</title>
+  <desc id="desc">品牌蓝圆角方块底，中央白色圆环包裹一枚实心播放三角</desc>
+
+  <!-- 品牌底：#0066CC，圆角 22%，对应 Android 启动图标圆角比例 -->
+  <g id="background">
+    <rect id="bg-rounded" x="0" y="0" width="24" height="24" rx="5.2" fill="#0066CC"/>
+  </g>
+
+  <!-- 媒体标记：圆环（ music / video 通用的「媒体圈」）+ 播放三角 -->
+  <g id="mark" fill="#FFFFFF">
+    <circle id="media-ring" cx="12" cy="12" r="6.9"
+            fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+    <path id="play-triangle" d="M9.4 8.7 L13.7 12 L9.4 15.3 Z"
+          fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.9" stroke-linejoin="round"/>
+  </g>
+</svg>

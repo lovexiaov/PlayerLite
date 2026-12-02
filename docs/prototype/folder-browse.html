@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>PlayerLite · 文件夹浏览设计稿</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f9;
+        --surface: #ffffff;
+        --surface-2: #f0f2f5;
+        --text: #1a1d24;
+        --muted: #5f6774;
+        --border: #dfe3e9;
+        --primary: #2f6bff;
+        --primary-weak: #e8efff;
+        --primary-contrast: #ffffff;
+        --danger: #d64545;
+        --success: #1f8a5b;
+        --radius: 12px;
+        --radius-sm: 8px;
+        --shadow: 0 2px 12px rgba(20, 28, 45, 0.08);
+        --gap: 16px;
+      }
+
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #12151b;
+        --surface: #1b2029;
+        --surface-2: #242a35;
+        --text: #eef1f6;
+        --muted: #a3adbd;
+        --border: #333b49;
+        --primary: #7aa2ff;
+        --primary-weak: #26365c;
+        --primary-contrast: #10141c;
+        --danger: #ff8a8a;
+        --success: #6bd39f;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button { font: inherit; }
+
+      :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+      .shell { max-width: 960px; margin: 0 auto; padding: 0 var(--gap) 48px; }
+
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 0 12px;
+        flex-wrap: wrap;
+      }
+
+      header h1 { font-size: 20px; margin: 0; flex: 1; }
+      header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; font-weight: 400; }
+
+      nav {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-bottom: var(--gap);
+        align-items: center;
+      }
+
+      nav button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 8px 14px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      nav button[aria-current="page"] {
+        background: var(--primary-weak);
+        color: var(--primary);
+        font-weight: 600;
+      }
+
+      nav .spacer { flex: 1; }
+
+      .view { display: none; }
+      .view.is-active { display: block; }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 20px;
+        margin-bottom: var(--gap);
+      }
+
+      .card h2 { margin: 0 0 4px; font-size: 17px; }
+      .card .hint { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+
+      .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+      .btn {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        padding: 9px 15px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-contrast);
+        font-weight: 600;
+      }
+
+      .btn-sm { padding: 5px 11px; font-size: 13px; }
+      .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+      }
+
+      .seg button {
+        border: 0;
+        background: var(--surface);
+        color: var(--muted);
+        padding: 8px 16px;
+        cursor: pointer;
+      }
+
+      .seg button[aria-pressed="true"] {
+        background: var(--primary);
+        color: var(--primary-contrast);
+        font-weight: 600;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 14px;
+      }
+
+      .crumbs {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 13px;
+        color: var(--muted);
+        padding: 10px 0;
+      }
+
+      .crumbs button {
+        border: 0;
+        background: transparent;
+        color: var(--primary);
+        cursor: pointer;
+        padding: 2px 4px;
+      }
+
+      .crumbs button[aria-current="page"] { color: var(--text); font-weight: 600; cursor: default; }
+      .crumbs button.is-collection { text-decoration: underline dotted; text-underline-offset: 3px; }
+      .crumbs .sep { color: var(--muted); }
+
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 11px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        margin-bottom: 7px;
+        background: var(--surface);
+        text-align: left;
+        width: 100%;
+        cursor: pointer;
+        color: var(--text);
+      }
+
+      .item:hover { border-color: var(--primary); }
+      .item .lead { width: 22px; text-align: center; color: var(--primary); flex: none; font-size: 14px; }
+      .item .body { flex: 1; min-width: 0; }
+      .item .title, .item .sub { display: block; }
+      .item .title { font-size: 15px; }
+      .item .sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+      .item .meta { font-size: 12px; color: var(--muted); flex: none; }
+      .item.track { margin-left: 30px; background: var(--surface-2); }
+      .item.track .title { font-size: 14px; }
+      .item.agg { border-style: dashed; border-color: var(--primary); }
+      .item.agg .lead { font-size: 15px; }
+      .item.collection {
+        border-color: var(--primary);
+        background: var(--primary-weak);
+        padding: 14px 12px;
+      }
+      .item.collection .lead { font-size: 20px; }
+      .item.collection .title { font-weight: 600; }
+
+      .dir-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 7px; }
+      .dir-row .item { flex: 1; margin-bottom: 0; }
+      .dir-play { flex: none; align-self: center; white-space: nowrap; }
+
+      .section-label {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        margin: 16px 0 8px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+
+      .note {
+        font-size: 13px;
+        color: var(--muted);
+        background: var(--surface-2);
+        border-left: 3px solid var(--primary);
+        padding: 10px 13px;
+        border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        margin-top: 12px;
+      }
+
+      .tag {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--primary-weak);
+        color: var(--primary);
+        font-size: 12px;
+      }
+
+      .tag.warn { background: rgba(214, 69, 69, 0.12); color: var(--danger); }
+
+      .scope-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+
+      .scope {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 15px;
+        background: var(--surface);
+        cursor: pointer;
+      }
+
+      .scope[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-weak); }
+      .scope h3 { margin: 0 0 6px; font-size: 15px; }
+      .scope p { margin: 0; font-size: 13px; color: var(--muted); }
+
+      ul.q-list { list-style: none; padding: 0; margin: 14px 0 0; }
+      ul.q-list li {
+        display: flex; gap: 10px; align-items: center;
+        padding: 8px 11px; border-bottom: 1px solid var(--border); font-size: 14px;
+      }
+      ul.q-list li .idx { color: var(--muted); width: 22px; flex: none; }
+      ul.q-list li .body { flex: 1; }
+      ul.q-list li .sub { color: var(--muted); font-size: 12px; }
+
+      .empty {
+        padding: 28px 12px;
+        text-align: center;
+        color: var(--muted);
+        border: 1px dashed var(--border);
+        border-radius: var(--radius-sm);
+      }
+
+      #toastHost {
+        position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 20;
+      }
+
+      .toast {
+        background: var(--surface); color: var(--text);
+        border: 1px solid var(--border); border-left: 4px solid var(--primary);
+        border-radius: var(--radius-sm); box-shadow: var(--shadow);
+        padding: 10px 14px; font-size: 14px; max-width: 320px;
+      }
+
+      .toast[data-kind="error"] { border-left-color: var(--danger); }
+      .toast[data-kind="success"] { border-left-color: var(--success); }
+
+      footer { color: var(--muted); font-size: 12px; text-align: center; padding-top: 8px; }
+
+      @media (max-width: 600px) {
+        .shell { padding: 0 12px 32px; }
+        .card { padding: 16px; }
+        .item.track { margin-left: 14px; }
+        nav button { padding: 8px 10px; }
+      }
+    </style>
+
+    <!--
+      @contract:manifest 起
+      机器契约：给 AI Agent 读的语义单一真相源，浏览器不执行、不参与渲染。
+    -->
+    <script type="application/json" id="prototype-manifest">
+      {
+        "contract": "html-prototype/1.0",
+        "meta": {
+          "name": "PlayerLite 文件夹浏览设计稿",
+          "purpose": "验证方案 A2：音乐/视频是两个虚拟集合文件夹，媒体库根只展示集合入口；集合内只按一级目录浏览、子目录自动检测并铺平、支持直接播放指定目录（音频/视频各自成队），以及队列范围语义，确认交互后再落地实现",
+          "device": "desktop+mobile",
+          "theme": "toggle",
+          "data": "demo-only",
+          "simplifications": [
+            "独立探索稿，不修改已定稿的 player-lite.html，也不改动实现代码",
+            "音乐/视频是按媒体类型聚合的虚拟集合文件夹，不是真实目录；集合内的目录由 DATA 路径在内存拆树得到",
+            "v1 只按一级目录浏览：自动检测一级目录里是否有子目录，展开时把子目录曲目直接铺平到该一级目录，不再逐层下钻",
+            "「播放指定目录」以一级目录为最小可点单位，内部按 data-path 递归收集（含铺平子目录）；音频/视频分属两个集合，不混排",
+            "演示数据按「一个目录多首曲目」的真实结构（流行 / DJ / 车载DJ 等）模拟，不代表真实扫描结果",
+            "不接后端、不做持久化；展开状态用内存变量模拟跨重建保持",
+            "横屏 layout-land 独立布局的实现细节不在本稿范围"
+          ]
+        },
+        "views": [
+          {
+            "id": "browser",
+            "label": "浏览页",
+            "purpose": "从媒体库根进入音乐或视频集合，按一级目录浏览，展开时自动铺平子目录曲目，切换平铺列表与文件夹视图、面包屑返回、点曲目播放",
+            "entry": "nav:browser",
+            "states": ["library", "collection", "list", "tree", "flattened"]
+          },
+          {
+            "id": "queue",
+            "label": "队列语义",
+            "purpose": "明确从集合或目录播放时队列范围是当前目录子树还是当前集合，并预览结果",
+            "entry": "nav:queue",
+            "states": ["folder", "collection", "none"]
+          },
+          {
+            "id": "states",
+            "label": "边界状态",
+            "purpose": "演示空目录、多曲目文件夹、子目录自动铺平三种边界情形的呈现",
+            "entry": "nav:states",
+            "states": ["empty", "many", "flat"]
+          }
+        ],
+        "actions": [
+          { "id": "toggle-theme", "kind": "theme", "label": "切换深浅主题", "trigger": "[data-action='toggle-theme']", "does": "切换 html 的 data-theme 属性", "feedback": "整页配色在浅色/深色间切换，文字始终可读", "to": null },
+          { "id": "toggle-narrow", "kind": "mutate", "label": "窄屏预览", "trigger": "[data-action='toggle-narrow']", "does": "给 shell 切换 narrow 样式，模拟 390px 手机宽度", "feedback": "内容区收窄，目录行缩进减小，无横向溢出", "to": null },
+          { "id": "reset", "kind": "reset", "label": "重置演示", "trigger": "[data-action='reset']", "does": "恢复 mode、path、expanded 与 queueScope 初始值，path 回到媒体库根", "feedback": "浏览页回到媒体库根并显示音乐/视频两个集合入口，toast 提示已重置", "to": null },
+          { "id": "nav:browser", "kind": "navigate", "label": "浏览页", "trigger": "[data-nav='browser']", "does": "把 state.view 设为 browser，隐藏其它视图并显示浏览页，导航高亮切到浏览页", "feedback": "浏览页高亮并显示面包屑与当前集合内容", "to": "browser" },
+          { "id": "nav:queue", "kind": "navigate", "label": "队列语义", "trigger": "[data-nav='queue']", "does": "把 state.view 设为 queue，隐藏其它视图并按当前所在集合重绘队列预览", "feedback": "队列语义页高亮并显示范围卡片与预览列表", "to": "queue" },
+          { "id": "nav:states", "kind": "navigate", "label": "边界状态", "trigger": "[data-nav='states']", "does": "把 state.view 设为 states，隐藏其它视图并显示边界演示区", "feedback": "边界状态页高亮并显示空目录/聚合/深层演示", "to": "states" },
+          { "id": "open-collection", "kind": "mutate", "label": "进入音乐或视频集合", "trigger": "[data-action='open-collection']", "does": "把 state.path 设为 data-path 指向的集合根（/媒体库/音乐 或 /媒体库/视频），mode 重置为 tree，清空 expanded 并按集合类型重绘", "feedback": "面包屑出现集合层级，集合根显示「本集合全部曲目(N)」聚合入口与顶层目录，toast 提示已进入集合", "to": null },
+          { "id": "set-mode", "kind": "mutate", "label": "列表/文件夹切换", "trigger": "[data-action='set-mode']", "does": "在集合内设置 state.mode 为 list 或 tree 并重绘浏览内容；媒体库根保持集合入口不变但更新说明文字", "feedback": "分段控件选中态变化，集合内容区在平铺列表与目录树之间切换", "to": null },
+          { "id": "open-folder", "kind": "mutate", "label": "面包屑跳转", "trigger": "[data-action='open-folder']", "does": "把 state.path 设为 data-path 指定的媒体库根、集合根或一级目录，清空 expanded 并重绘；更深层目录已被铺平，不再逐层下钻", "feedback": "面包屑更新到新路径，内容区显示该层级的一级目录与曲目；路径最深只到一级目录", "to": null },
+          { "id": "go-up", "kind": "mutate", "label": "返回上级", "trigger": "[data-action='go-up']", "does": "state.path 回退一级：真实目录回上级目录或集合根、集合根回媒体库根；回退后清空 expanded 并重绘", "feedback": "面包屑回退一级并从集合根回到媒体库的两个集合入口；已在媒体库根时 toast 提示已到顶层", "to": null },
+          { "id": "toggle-group", "kind": "mutate", "label": "展开/折叠一级目录", "trigger": "[data-action='toggle-group']", "does": "在 state.expanded 中增删 data-path 对应的一级目录并重绘；展开时自动递归收集该目录及所有子目录的曲目并铺平显示", "feedback": "目录行箭头翻转，其下出现该目录全部曲目（含子目录来源，副标题标出相对子目录）；子目录本身不再单独成行", "to": null },
+          { "id": "expand-all", "kind": "mutate", "label": "全部展开/折叠", "trigger": "[data-action='expand-all']", "does": "按当前状态把所有目录加入或移出 state.expanded 并重绘；媒体库根无目录可展开时给出 toast", "feedback": "所有目录行同步展开或折叠，按钮文字随之切换", "to": null },
+          { "id": "play-track", "kind": "mutate", "label": "播放曲目", "trigger": "[data-action='play-track']", "does": "记录 state.playing 为 data-title，并按 state.queueScope 计算队列条数（folder=当前目录子树，collection=当前集合）", "feedback": "toast 显示正在播放与队列范围（如「流行」5 首 /「音乐集合」10 首），被点曲目行加播放中标记", "to": null },
+          { "id": "play-folder", "kind": "mutate", "label": "播放指定目录的音视频", "trigger": "[data-action='play-folder']", "does": "记录 state.playing，按 data-path 递归收集该目录（含自动铺平的子目录）的全部音频或视频并设为队列；路径为集合根时取整个集合，入口包括一级目录行的▶按钮与聚合入口", "feedback": "toast 显示正在播放「目录名/集合名」及其子树曲目数，队列与该目录绑定；音频与视频各自成队不混排", "to": null },
+          { "id": "set-queue-scope", "kind": "mutate", "label": "队列范围切换", "trigger": "[data-action='set-queue-scope']", "does": "设置 state.queueScope 为 folder 或 collection 并重绘队列预览；媒体库根无法计算范围时预览显示引导文字", "feedback": "范围卡片选中态变化，预览列表在当前目录子树与当前集合全部曲目间切换", "to": null },
+          { "id": "show-state", "kind": "mutate", "label": "加载边界状态", "trigger": "[data-action='show-state']", "does": "设置 state.demoState 为 empty / many / flat 并重绘状态演示区", "feedback": "演示区分别显示空目录提示、多曲目文件夹（本目录曲目 N 首 + 播放入口）、子目录自动检测并铺平后的曲目列表", "to": null }
+        ],
+        "state": {
+          "container": "demoState",
+          "fields": {
+            "mode": "list|tree",
+            "path": "string（/媒体库、/媒体库/音乐|视频、/媒体库/音乐|视频/一级目录；更深层已铺平不入路径）",
+            "expanded": "string[]",
+            "queueScope": "folder|collection",
+            "playing": "string",
+            "demoState": "empty|many|flat"
+          },
+          "initial": {
+            "mode": "tree",
+            "path": "/媒体库",
+            "expanded": [],
+            "queueScope": "folder",
+            "playing": "",
+            "demoState": "empty"
+          },
+          "resetBy": "reset"
+        },
+        "acceptance": [
+          "媒体库根只显示音乐/视频两个集合文件夹，点集合后进入该集合根并可下钻真实目录",
+          "面包屑在任意深度都保留集合层级；从集合根返回上级回到媒体库根并显示两个集合入口",
+          "集合内可在平铺列表与文件夹树之间切换，切换后内容区实际变化",
+          "点目录行只展开/折叠其直接子项，不改变当前浏览路径",
+          "点曲目播放时 toast 明确显示队列范围（当前目录子树 N 首 / 当前集合 N 首）",
+          "一级目录含子目录时自动检测并铺平，展开后直接显示其全部曲目且副标题标出来源子目录，不要求逐层下钻",
+          "每个一级目录行都有直接播放入口，点▶即播放该目录（含铺平子目录）的音频或视频并生成对应队列",
+          "空目录显示聚合入口与空提示，多曲目文件夹直接列出本目录曲目而非单曲文件夹聚合，面包屑最深只到一级目录",
+          "每个按钮点击后都有可见反馈，深浅主题下文字均可读"
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div class="shell" id="shell">
+      <header>
+        <div>
+          <h1>PlayerLite · 文件夹浏览设计稿</h1>
+          <p>方案 A2：音乐 / 视频是两个集合文件夹 · 集合内列表/文件夹切换 · 面包屑保留集合层级 · 队列范围语义（探索稿，未落地）</p>
+        </div>
+      </header>
+
+      <nav>
+        <button type="button" data-nav="browser" aria-current="page">浏览页</button>
+        <button type="button" data-nav="queue">队列语义</button>
+        <button type="button" data-nav="states">边界状态</button>
+        <span class="spacer"></span>
+        <button type="button" data-action="toggle-narrow" aria-label="切换窄屏预览">窄屏</button>
+        <button type="button" data-action="toggle-theme" aria-label="切换深浅主题">主题</button>
+        <button type="button" data-action="reset" aria-label="重置演示数据">重置</button>
+      </nav>
+
+      <!-- @contract:views 起 —— 增删视图时同步 manifest.views -->
+      <section class="view is-active" data-view="browser" data-purpose="从媒体库根进入集合，在集合内切换平铺列表与文件夹树并浏览播放">
+        <div class="card">
+          <h2>媒体库浏览</h2>
+          <p class="hint">演示数据 · 音乐和视频都是集合文件夹。按一级目录浏览，子目录自动检测并铺平，无需逐层下钻。</p>
+
+          <div class="toolbar">
+            <div class="seg" role="group" aria-label="浏览模式">
+              <button type="button" data-action="set-mode" data-mode="list" aria-pressed="false">列表</button>
+              <button type="button" data-action="set-mode" data-mode="tree" aria-pressed="true">文件夹</button>
+            </div>
+            <button type="button" class="btn btn-sm" data-action="expand-all" id="expandAllBtn">全部展开</button>
+            <button type="button" class="btn btn-sm" data-action="go-up" id="goUpBtn">↑ 返回上级</button>
+          </div>
+
+          <div class="crumbs" id="crumbs" aria-label="当前路径"></div>
+          <div id="browserContent"></div>
+          <div class="note" id="browserNote"></div>
+        </div>
+      </section>
+
+      <section class="view" data-view="queue" data-purpose="确认播放时队列范围是当前目录子树还是当前集合">
+        <div class="card">
+          <h2>队列范围语义</h2>
+          <p class="hint">集合取代了原来的全局媒体库：点播时队列取「当前目录子树」还是「当前集合（全部音乐 / 全部视频）」。</p>
+          <div class="scope-grid">
+            <div class="scope" role="button" tabindex="0" data-action="set-queue-scope" data-scope="folder" aria-pressed="true">
+              <h3>当前目录子树</h3>
+              <p>播放「流行」时，队列 = 该目录及其子目录的曲目。符合“按文件夹听”的直觉。</p>
+            </div>
+            <div class="scope" role="button" tabindex="0" data-action="set-queue-scope" data-scope="collection" aria-pressed="false">
+              <h3>当前集合</h3>
+              <p>在音乐集合里点播，队列 = 全库音频；在视频集合里点播，队列 = 全库视频。不跨类型混排。</p>
+            </div>
+          </div>
+          <h3 style="margin:20px 0 0;font-size:15px;">队列预览</h3>
+          <ul class="q-list" id="queuePreview"></ul>
+          <div class="note">默认推荐「当前目录子树」。从一级目录行的「▶ 播放」按钮点播时，队列自动取该目录子树（含已铺平的子目录）；音频与视频不会混排，在集合根节点播则等于整个集合。</div>
+        </div>
+      </section>
+
+      <section class="view" data-view="states" data-purpose="演示空目录、多曲目文件夹、子目录自动铺平三种边界">
+        <div class="card">
+          <h2>边界状态</h2>
+          <p class="hint">三种在真实曲库里高频出现的情形，逐一确认呈现方式。</p>
+          <div class="row" style="margin-bottom:14px;">
+            <button type="button" class="btn btn-sm" data-action="show-state" data-state-name="empty">空目录</button>
+            <button type="button" class="btn btn-sm" data-action="show-state" data-state-name="many">多曲目文件夹</button>
+            <button type="button" class="btn btn-sm" data-action="show-state" data-state-name="flat">子目录自动铺平</button>
+          </div>
+          <div id="stateDemo"></div>
+        </div>
+      </section>
+      <!-- @contract:views 止 -->
+
+      <footer>探索稿 · 用于确认交互方案，确认后再同步到定稿原型与实现</footer>
+    </div>
+
+    <div id="toastHost" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        var state = {
+          mode: 'tree',
+          path: '/媒体库',
+          expanded: [],
+          queueScope: 'folder',
+          playing: '',
+          demoState: 'empty',
+          view: 'browser',
+          theme: 'light',
+          narrow: false
+        };
+
+        var LIB_ROOT = '/媒体库';
+        var AUDIO_ROOT = LIB_ROOT + '/音乐';
+        var VIDEO_ROOT = LIB_ROOT + '/视频';
+        var COLLECTIONS = {};
+        COLLECTIONS[AUDIO_ROOT] = { label: '音乐', icon: '♪', desc: '全部本地音频 · 跨目录聚合' };
+        COLLECTIONS[VIDEO_ROOT] = { label: '视频', icon: '▶', desc: '全部本地视频 · 跨目录聚合' };
+
+        var LIB = {
+          '/媒体库': { dirs: ['音乐', '视频'], tracks: [] },
+          '/媒体库/音乐': {
+            dirs: ['流行', 'DJ', '车载DJ', '铃声'],
+            tracks: []
+          },
+          '/媒体库/音乐/流行': {
+            dirs: ['华语'],
+            tracks: [
+              { t: '稻香', a: '周杰伦 · 叶惠美', d: '3:43' },
+              { t: '晴天', a: '周杰伦 · 叶惠美', d: '4:29' },
+              { t: '夜曲', a: '周杰伦 · 十一月的萧邦', d: '3:41' }
+            ]
+          },
+          '/媒体库/音乐/流行/华语': {
+            dirs: [],
+            tracks: [
+              { t: '浮夸', a: '陈奕迅 · U-87', d: '4:27', rel: '华语' },
+              { t: '十年', a: '陈奕迅 · 黑白灰', d: '3:24', rel: '华语' }
+            ]
+          },
+          '/媒体库/音乐/DJ': {
+            dirs: ['串烧'],
+            tracks: [
+              { t: 'DJ 串烧 01', a: 'DJ · 舞曲', d: '6:05' }
+            ]
+          },
+          '/媒体库/音乐/DJ/串烧': {
+            dirs: [],
+            tracks: [
+              { t: 'DJ 串烧 02', a: 'DJ · 舞曲', d: '5:38', rel: '串烧' },
+              { t: 'DJ 串烧 03', a: 'DJ · 舞曲', d: '5:12', rel: '串烧' }
+            ]
+          },
+          '/媒体库/音乐/车载DJ': {
+            dirs: [],
+            tracks: [
+              { t: '车载串烧 A', a: '车载DJ · 舞曲', d: '7:02' },
+              { t: '车载串烧 B', a: '车载DJ · 舞曲', d: '6:47' }
+            ]
+          },
+          '/媒体库/音乐/铃声': { dirs: [], tracks: [] },
+          '/媒体库/视频': {
+            dirs: ['拍摄', '下载'],
+            tracks: []
+          },
+          '/媒体库/视频/拍摄': {
+            dirs: ['2026'],
+            tracks: [
+              { t: 'VID_20261120.mp4', a: '本地视频 · 1:14', d: '1:14' }
+            ]
+          },
+          '/媒体库/视频/拍摄/2026': {
+            dirs: [],
+            tracks: [
+              { t: 'VID_20261120.mp4', a: '本地视频 · 1:14', d: '1:14' }
+            ]
+          },
+          '/媒体库/视频/下载': {
+            dirs: [],
+            tracks: [
+              { t: 'sample.mp4', a: '本地视频 · 0:32', d: '0:32' }
+            ]
+          }
+        };
+
+        function collectionRootOf(path) {
+          if (path === AUDIO_ROOT || path.indexOf(AUDIO_ROOT + '/') === 0) return AUDIO_ROOT;
+          if (path === VIDEO_ROOT || path.indexOf(VIDEO_ROOT + '/') === 0) return VIDEO_ROOT;
+          return null;
+        }
+
+        function collectionLabel(root) {
+          return COLLECTIONS[root] ? COLLECTIONS[root].label : '';
+        }
+
+        function countSubtree(path) {
+          var node = LIB[path];
+          if (!node) return 0;
+          var n = node.tracks.length;
+          for (var i = 0; i < node.dirs.length; i++) {
+            n += countSubtree(path + '/' + node.dirs[i]);
+          }
+          return n;
+        }
+
+        function countDirs(path) {
+          var node = LIB[path];
+          if (!node) return 0;
+          var n = node.dirs.length;
+          for (var i = 0; i < node.dirs.length; i++) {
+            n += countDirs(path + '/' + node.dirs[i]);
+          }
+          return n;
+        }
+
+        function collectTracks(path, out, relPrefix) {
+          var node = LIB[path];
+          if (!node) return out;
+          var rel = relPrefix || '';
+          node.tracks.forEach(function (t) {
+            out.push(rel && !t.rel ? { t: t.t, a: t.a, d: t.d, rel: rel } : t);
+          });
+          node.dirs.forEach(function (d) {
+            collectTracks(path + '/' + d, out, rel ? rel + '/' + d : d);
+          });
+          return out;
+        }
+
+        function queueTracks() {
+          if (state.path === LIB_ROOT) return [];
+          if (state.queueScope === 'collection') {
+            var root = collectionRootOf(state.path);
+            return root ? collectTracks(root, []) : [];
+          }
+          return collectTracks(state.path, []);
+        }
+
+        function toast(msg, kind) {
+          var host = document.getElementById('toastHost');
+          var el = document.createElement('div');
+          el.className = 'toast';
+          el.setAttribute('data-kind', kind || 'info');
+          el.textContent = msg;
+          host.appendChild(el);
+          setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
+        }
+
+        function crumbSegs() {
+          var parts = state.path.split('/').filter(Boolean);
+          var segs = [];
+          var acc = '';
+          parts.forEach(function (p) {
+            acc += '/' + p;
+            segs.push({
+              label: COLLECTIONS[acc] ? COLLECTIONS[acc].label : p,
+              path: acc,
+              collection: !!COLLECTIONS[acc]
+            });
+          });
+          if (!segs.length) segs.push({ label: '媒体库', path: LIB_ROOT, collection: false });
+          return segs;
+        }
+
+        function renderCrumbs() {
+          var host = document.getElementById('crumbs');
+          host.innerHTML = '';
+          crumbSegs().forEach(function (s, idx) {
+            if (idx > 0) {
+              var sep = document.createElement('span');
+              sep.className = 'sep';
+              sep.textContent = '›';
+              host.appendChild(sep);
+            }
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = s.label + (s.collection ? '（集合）' : '');
+            b.className = s.collection ? 'is-collection' : '';
+            b.dataset.action = 'open-folder';
+            b.setAttribute('data-path', s.path);
+            if (idx === crumbSegs().length - 1) b.setAttribute('aria-current', 'page');
+            host.appendChild(b);
+          });
+        }
+
+        function makeTrackRow(t, nested) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'item' + (nested ? ' track' : '') + (state.playing === t.t ? ' is-playing' : '');
+          b.dataset.action = 'play-track';
+          b.setAttribute('data-title', t.t);
+          b.innerHTML = '<span class="lead">' + (state.playing === t.t ? '▶' : '♪') + '</span>' +
+            '<span class="body"><span class="title">' + t.t + '</span>' +
+            '<span class="sub">' + (t.rel ? t.rel + ' · ' : '') + t.a + '</span></span>' +
+            '<span class="meta">' + t.d + '</span>';
+          return b;
+        }
+
+        function makeDirRow(name, path) {
+          var expanded = state.expanded.indexOf(path) >= 0;
+          var total = countSubtree(path);
+          var node = LIB[path];
+          var subCount = node ? node.dirs.length : 0;
+          var subText = subCount ? ' · 检测到 ' + subCount + ' 个子目录（已自动铺平）' : (total ? ' · 可展开' : ' · 空目录');
+          var wrap = document.createElement('div');
+          wrap.className = 'dir-row';
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'item';
+          b.dataset.action = 'toggle-group';
+          b.setAttribute('data-path', path);
+          b.innerHTML = '<span class="lead">' + (expanded ? '▾' : '▸') + '</span>' +
+            '<span class="body"><span class="title">' + name + '</span>' +
+            '<span class="sub">' + total + ' 首' + subText + '</span></span>' +
+            '<span class="meta">' + (subCount ? '自动铺平 · ' : '') + (expanded ? '收起' : '展开') + '</span>';
+          var play = document.createElement('button');
+          play.type = 'button';
+          play.className = 'btn btn-sm dir-play';
+          play.dataset.action = 'play-folder';
+          play.setAttribute('data-path', path);
+          play.setAttribute('aria-label', '播放「' + name + '」目录');
+          play.textContent = '▶ 播放';
+          wrap.appendChild(b);
+          wrap.appendChild(play);
+          return wrap;
+        }
+
+        function makeCollectionRow(path) {
+          var c = COLLECTIONS[path];
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'item collection';
+          b.dataset.action = 'open-collection';
+          b.setAttribute('data-path', path);
+          b.innerHTML = '<span class="lead">' + c.icon + '</span>' +
+            '<span class="body"><span class="title">' + c.label + '</span>' +
+            '<span class="sub">' + c.desc + ' · ' + countSubtree(path) + ' 首 / ' + LIB[path].dirs.length + ' 个一级目录</span></span>' +
+            '<span class="meta">进入 →</span>';
+          return b;
+        }
+
+        function renderLibraryRoot() {
+          var host = document.getElementById('browserContent');
+          host.innerHTML = '';
+          host.appendChild(makeCollectionRow(AUDIO_ROOT));
+          host.appendChild(makeCollectionRow(VIDEO_ROOT));
+        }
+
+        function renderFlat() {
+          var host = document.getElementById('browserContent');
+          host.innerHTML = '';
+          if (state.path === LIB_ROOT) {
+            renderLibraryRoot();
+            return;
+          }
+          var all = collectTracks(state.path, []);
+          if (!all.length) {
+            var e = document.createElement('div');
+            e.className = 'empty';
+            e.textContent = '当前目录没有媒体';
+            host.appendChild(e);
+            return;
+          }
+          all.forEach(function (t) { host.appendChild(makeTrackRow(t)); });
+        }
+
+        function renderTree() {
+          var host = document.getElementById('browserContent');
+          host.innerHTML = '';
+          if (state.path === LIB_ROOT) {
+            renderLibraryRoot();
+            return;
+          }
+          var node = LIB[state.path];
+          if (!node) return;
+
+          var total = countSubtree(state.path);
+          var root = collectionRootOf(state.path);
+          var isCollectionRoot = state.path === root;
+          var agg = document.createElement('button');
+          agg.type = 'button';
+          agg.className = 'item agg';
+          agg.dataset.action = 'play-folder';
+          agg.setAttribute('data-path', state.path);
+          agg.innerHTML = '<span class="lead">≡</span>' +
+            '<span class="body"><span class="title">' + (isCollectionRoot ? '本集合全部曲目（' + total + '）' : '播放本目录（' + total + ' 首）') + '</span>' +
+            '<span class="sub">' + (isCollectionRoot ? '把「' + collectionLabel(root) + '」集合平铺成一个列表播放' : '把该一级目录及子目录曲目铺平播放') + '</span></span>' +
+            '<span class="meta">聚合入口</span>';
+          host.appendChild(agg);
+
+          if (isCollectionRoot) {
+            node.dirs.forEach(function (d) {
+              var path = state.path + '/' + d;
+              host.appendChild(makeDirRow(d, path));
+              if (state.expanded.indexOf(path) >= 0) {
+                collectTracks(path, []).forEach(function (t) { host.appendChild(makeTrackRow(t, true)); });
+              }
+            });
+          } else {
+            var flat = collectTracks(state.path, []);
+            var label = document.createElement('div');
+            label.className = 'section-label';
+            label.textContent = (node.dirs.length ? '已自动铺平曲目（' : '本目录曲目（') + flat.length + '）';
+            host.appendChild(label);
+            flat.forEach(function (t) { host.appendChild(makeTrackRow(t)); });
+          }
+        }
+
+        function renderBrowser() {
+          document.querySelectorAll('[data-action="set-mode"]').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === state.mode));
+          });
+          renderCrumbs();
+          if (state.mode === 'tree') renderTree(); else renderFlat();
+          document.getElementById('expandAllBtn').textContent = state.expanded.length ? '全部折叠' : '全部展开';
+          document.getElementById('goUpBtn').disabled = state.path === LIB_ROOT;
+          var note;
+          if (state.path === LIB_ROOT) {
+            note = '音乐和视频都是集合文件夹：媒体库根只有两个集合入口；进来后按一级目录浏览，子目录自动检测并铺平。';
+          } else if (state.mode === 'tree') {
+            note = '只展示一级目录：目录行展开/折叠不改变浏览路径，子目录曲目自动铺平到本级，不再逐层下钻。队列范围：' +
+              (state.queueScope === 'folder' ? '当前一级目录子树' : '当前' + collectionLabel(collectionRootOf(state.path)) + '集合') + '。';
+          } else {
+            note = '平铺列表展示当前一级目录子树全部曲目（含自动铺平的子目录），作为对照。';
+          }
+          document.getElementById('browserNote').textContent = note;
+        }
+
+        function renderQueue() {
+          document.querySelectorAll('[data-action="set-queue-scope"]').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-scope') === state.queueScope));
+          });
+          var list = document.getElementById('queuePreview');
+          list.innerHTML = '';
+          if (state.path === LIB_ROOT) {
+            var guide = document.createElement('li');
+            guide.textContent = '请先进入音乐或视频集合，再选择队列范围';
+            list.appendChild(guide);
+            return;
+          }
+          var items = queueTracks();
+          if (!items.length) {
+            var li = document.createElement('li');
+            li.textContent = '当前范围没有可播放曲目';
+            list.appendChild(li);
+            return;
+          }
+          items.slice(0, 8).forEach(function (t, i) {
+            var li = document.createElement('li');
+            li.innerHTML = '<span class="idx">' + (i + 1) + '</span>' +
+              '<span class="body">' + t.t + '<span class="sub"> ' + t.a + '</span></span>' +
+              '<span class="meta">' + t.d + '</span>';
+            list.appendChild(li);
+          });
+          if (items.length > 8) {
+            var more = document.createElement('li');
+            more.innerHTML = '<span class="idx">…</span><span class="body">还有 ' + (items.length - 8) + ' 首</span>';
+            list.appendChild(more);
+          }
+        }
+
+        function renderStates() {
+          document.querySelectorAll('[data-action="show-state"]').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-state-name') === state.demoState));
+          });
+          var host = document.getElementById('stateDemo');
+          host.innerHTML = '';
+          if (state.demoState === 'empty') {
+            host.innerHTML = '<div class="empty"><strong>空目录</strong><br>此文件夹没有媒体文件。<br>' +
+              '<span class="tag">建议</span> 仍显示「全部曲目（0）」聚合入口并置灰，避免用户以为功能坏了。</div>';
+          } else if (state.demoState === 'many') {
+            var popPath = AUDIO_ROOT + '/流行';
+            var popTracks = LIB[popPath].tracks;
+            var wrap = document.createElement('div');
+            wrap.innerHTML = '<p class="hint">真实曲库常见结构：一个目录里有多首曲目（如「流行」「DJ」）。展开后直接列出本目录曲目，不需要「单曲文件夹 → 一首歌」的逐层聚合。</p>';
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'item agg';
+            b.dataset.action = 'play-folder';
+            b.setAttribute('data-path', popPath);
+            b.innerHTML = '<span class="lead">≡</span><span class="body"><span class="title">播放「流行」目录（' + countSubtree(popPath) + ' 首）</span>' +
+              '<span class="sub">队列 = 当前一级目录子树，含自动铺平的子目录曲目</span></span><span class="meta">目录入口</span>';
+            wrap.appendChild(b);
+            var label = document.createElement('div');
+            label.className = 'section-label';
+            label.textContent = '本目录直属曲目（' + popTracks.length + '）';
+            wrap.appendChild(label);
+            popTracks.slice(0, 3).forEach(function (t) {
+              var row = document.createElement('div');
+              row.className = 'item track';
+              row.innerHTML = '<span class="lead">♪</span><span class="body"><span class="title">' + t.t + '</span>' +
+                '<span class="sub">' + t.a + '</span></span><span class="meta">' + t.d + '</span>';
+              wrap.appendChild(row);
+            });
+            var more = document.createElement('div');
+            more.className = 'note';
+            more.textContent = '子目录「华语」里还有 ' + (countSubtree(popPath) - popTracks.length) + ' 首；展开一级目录时会自动铺平，见「子目录自动铺平」。';
+            wrap.appendChild(more);
+            host.appendChild(wrap);
+          } else {
+            var flatPath = AUDIO_ROOT + '/流行';
+            var flatTracks = collectTracks(flatPath, []);
+            var flatWrap = document.createElement('div');
+            flatWrap.innerHTML = '<p class="hint">自动检测：「流行」下有 1 个子目录「华语」。展开一级目录时子目录不单独成行，曲目直接铺平；副标题标出来源子目录，路径面包屑最深只到「流行」。</p>';
+            var flatBtn = document.createElement('button');
+            flatBtn.type = 'button';
+            flatBtn.className = 'item agg';
+            flatBtn.dataset.action = 'play-folder';
+            flatBtn.setAttribute('data-path', flatPath);
+            flatBtn.innerHTML = '<span class="lead">≡</span><span class="body"><span class="title">播放「流行」（' + flatTracks.length + ' 首 · 已铺平）</span>' +
+              '<span class="sub">队列 = 该一级目录子树，子目录曲目已合并</span></span><span class="meta">目录入口</span>';
+            flatWrap.appendChild(flatBtn);
+            var flatLabel = document.createElement('div');
+            flatLabel.className = 'section-label';
+            flatLabel.textContent = '已自动铺平曲目（' + flatTracks.length + '）';
+            flatWrap.appendChild(flatLabel);
+            flatTracks.forEach(function (t) { flatWrap.appendChild(makeTrackRow(t)); });
+            host.appendChild(flatWrap);
+          }
+        }
+
+        function render() {
+          document.querySelectorAll('[data-nav]').forEach(function (b) {
+            b.setAttribute('aria-current', b.getAttribute('data-nav') === state.view ? 'page' : 'false');
+          });
+          document.querySelectorAll('.view').forEach(function (v) {
+            v.classList.toggle('is-active', v.getAttribute('data-view') === state.view);
+          });
+          document.getElementById('shell').style.maxWidth = state.narrow ? '390px' : '960px';
+          document.documentElement.setAttribute('data-theme', state.theme);
+          renderBrowser();
+          renderQueue();
+          renderStates();
+        }
+
+        document.addEventListener('click', function (e) {
+          var el = e.target.closest('[data-action],[data-nav]');
+          if (!el) return;
+          var nav = el.getAttribute('data-nav');
+          if (nav) { state.view = nav; render(); return; }
+          var a = el.getAttribute('data-action');
+          switch (a) {
+            case 'toggle-theme':
+              state.theme = state.theme === 'light' ? 'dark' : 'light';
+              render();
+              break;
+            case 'toggle-narrow':
+              state.narrow = !state.narrow;
+              render();
+              toast(state.narrow ? '窄屏预览：390px' : '恢复桌面宽度');
+              break;
+            case 'reset':
+              state.mode = 'tree'; state.path = LIB_ROOT;
+              state.expanded = []; state.queueScope = 'folder'; state.playing = ''; state.demoState = 'empty';
+              render(); toast('已重置演示数据', 'success');
+              break;
+            case 'open-collection':
+              var cp = el.getAttribute('data-path');
+              if (COLLECTIONS[cp]) {
+                state.path = cp; state.mode = 'tree'; state.expanded = [];
+                render();
+                toast('已进入' + collectionLabel(cp) + '集合 · ' + countSubtree(cp) + ' 首', 'success');
+              } else {
+                toast('未找到该集合', 'error');
+              }
+              break;
+            case 'set-mode':
+              state.mode = el.getAttribute('data-mode');
+              render();
+              toast(state.mode === 'tree' ? '文件夹视图' : '平铺列表视图');
+              break;
+            case 'open-folder':
+              var p = el.getAttribute('data-path');
+              if (p && LIB[p]) {
+                state.path = p;
+                state.expanded = [];
+                render();
+              } else {
+                toast('该演示目录暂无对应数据', 'error');
+              }
+              break;
+            case 'go-up':
+              if (state.path === LIB_ROOT) {
+                toast('已在媒体库顶层');
+              } else {
+                var idx = state.path.lastIndexOf('/');
+                state.path = state.path.slice(0, idx) || LIB_ROOT;
+                state.expanded = [];
+                render();
+              }
+              break;
+            case 'toggle-group':
+              var gp = el.getAttribute('data-path');
+              var idx2 = state.expanded.indexOf(gp);
+              if (idx2 >= 0) state.expanded.splice(idx2, 1); else state.expanded.push(gp);
+              render();
+              break;
+            case 'expand-all':
+              if (state.path === LIB_ROOT) {
+                toast('媒体库根只有集合文件夹，进入集合后再展开');
+                break;
+              }
+              var node = LIB[state.path];
+              var paths = node ? node.dirs.map(function (d) { return state.path + '/' + d; }) : [];
+              state.expanded = state.expanded.length ? [] : paths;
+              render();
+              break;
+            case 'play-track':
+              var t = el.getAttribute('data-title');
+              state.playing = t;
+              render();
+              var n = queueTracks().length;
+              var scopeText = state.path === LIB_ROOT ? '全部媒体' :
+                (state.queueScope === 'folder' ? '当前一级目录子树' : '当前' + collectionLabel(collectionRootOf(state.path)) + '集合');
+              toast('正在播放「' + t + '」· 队列 ' + scopeText + ' ' + n + ' 首', 'success');
+              break;
+            case 'play-folder':
+              var fp = el.getAttribute('data-path');
+              var froot = collectionRootOf(fp);
+              var target = froot === fp ? collectionLabel(froot) + '集合' : fp.split('/').filter(Boolean).pop() + '目录';
+              state.playing = '全部曲目';
+              render();
+              toast('正在播放「' + target + '」' + countSubtree(fp) + ' 首 · 队列已设为该范围', 'success');
+              break;
+            case 'set-queue-scope':
+              state.queueScope = el.getAttribute('data-scope');
+              render();
+              toast(state.queueScope === 'folder' ? '队列：当前一级目录子树' :
+                (state.path === LIB_ROOT ? '队列：当前集合（进入集合后生效）' : '队列：当前' + collectionLabel(collectionRootOf(state.path)) + '集合'));
+              break;
+            case 'show-state':
+              state.demoState = el.getAttribute('data-state-name');
+              render();
+              break;
+          }
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && e.target.getAttribute('role') === 'button') {
+            e.target.click();
+          }
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

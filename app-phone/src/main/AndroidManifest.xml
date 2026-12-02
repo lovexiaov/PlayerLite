@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- 读取歌曲同级目录里的 .lrc 歌词：歌词文件不算媒体，
+         Android 11 起必须由用户在系统里显式授予「所有文件访问」，
+         所以这里只声明，不在启动时申请。 -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:requestLegacyExternalStorage="true"
+        android:theme="@style/Theme.PlayerLite">
+
+        <!-- configChanges 不是图省事：不声明的话切换全屏/旋转会重建 Activity，
+             视频 SurfaceView 随窗口销毁，播放器必须重新 setSurface 并 seek，
+             画面必然中断几百毫秒（实测约 350ms，其中 236ms 完全无输出）。
+             声明之后视图树与 Surface 都留在原地，旋转只是一次尺寸变化；
+             原来靠重建自动完成的事（谁可见、分栏多宽、舞台在哪）改由
+             MainActivity#applyChrome() 显式处理。 -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|navigation"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 车机/方向盘/线控媒体键：后台时由系统投递到这里。
+             API 21+ 优先走 MediaSession，此接收器作为低版本与未激活时的兜底。 -->
+        <receiver
+            android:name=".ui.CarMediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlayerLite · 图标系统 v2 设计稿</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#0e1319; --paper-2:#151c25; --paper-3:#1b2430;
+    --ink:#f2f2f7; --muted:#a8b1bd; --soft:#727e8d;
+    --rule:rgba(242,242,247,.11); --rule-solid:rgba(242,242,247,.24);
+    --accent:#0066cc; --accent-lift:#5aa9f5; --accent-tint:rgba(90,169,245,.10);
+    --font-title:'Instrument Serif','Noto Serif',Georgia,serif;
+    --font-sans:'Geist','PingFang SC','Microsoft YaHei',sans-serif;
+    --font-mono:'Geist Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-sans);
+       font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:56px 40px 96px}
+  .eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.18em;
+           text-transform:uppercase;color:var(--soft)}
+  h1{font-family:var(--font-title);font-weight:400;font-size:44px;line-height:1.12;margin:14px 0 12px}
+  .lede{color:var(--muted);font-size:16px;max-width:720px;margin:0}
+  .lede em{font-family:var(--font-title);font-style:italic;color:var(--ink)}
+  section{margin-top:64px}
+  h2{font-family:var(--font-mono);font-size:12px;font-weight:500;letter-spacing:.16em;
+     text-transform:uppercase;color:var(--soft);margin:0 0 20px;padding-bottom:12px;
+     border-bottom:1px solid var(--rule)}
+  .diag{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .diag article{background:var(--paper-2);border:1px solid var(--rule);border-radius:10px;padding:20px 22px}
+  .diag .num{font-family:var(--font-mono);font-size:11px;color:var(--accent-lift);letter-spacing:.1em}
+  .diag h3{font-size:15px;font-weight:600;margin:8px 0 8px}
+  .diag p{color:var(--muted);font-size:13px;margin:0}
+  .tokens{display:flex;flex-wrap:wrap;gap:10px}
+  .token{background:var(--paper-2);border:1px solid var(--rule);border-radius:8px;
+         padding:12px 16px;min-width:150px}
+  .token b{display:block;font-family:var(--font-mono);font-size:12px;font-weight:500;color:var(--ink)}
+  .token span{font-size:12px;color:var(--soft)}
+  .group{margin-top:34px}
+  .group-label{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:14px;
+               display:flex;align-items:center;gap:10px}
+  .group-label::after{content:"";flex:1;height:1px;background:var(--rule)}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .cell{background:var(--paper-2);border:1px solid var(--rule);border-radius:10px;
+        padding:20px 18px 18px;min-height:158px;display:flex;flex-direction:column}
+  .cell .ico{height:52px;display:flex;align-items:center}
+  .cell svg{width:34px;height:34px;color:var(--ink);flex:none}
+  .cell.primary{background:var(--accent-tint);border-color:rgba(90,169,245,.32)}
+  .cell.primary .ico{width:52px;height:52px;border-radius:50%;background:var(--accent);
+                     align-items:center;justify-content:center;margin:-8px 0 0 -9px}
+  .cell.primary svg{color:#fff;width:30px;height:30px}
+  .cell h4{font-size:14px;font-weight:600;margin:8px 0 2px}
+  .cell .use{font-family:var(--font-mono);font-size:11px;color:var(--accent-lift)}
+  .cell .desc{font-size:12px;color:var(--soft);margin-top:6px;line-height:1.45}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .cmp{border:1px solid var(--rule);border-radius:10px;padding:22px;background:var(--paper-2)}
+  .cmp.old{border-color:rgba(232,110,84,.35)}
+  .cmp.new{border-color:rgba(90,169,245,.35)}
+  .cmp h3{margin:0 0 16px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .cmp.old h3{color:#e88e6c}
+  .cmp.new h3{color:var(--accent-lift)}
+  .cmp .row{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--rule)}
+  .cmp .row:first-of-type{border-top:0}
+  .cmp svg{width:28px;height:28px;flex:none;color:var(--ink)}
+  .cmp .t{font-size:13px}
+  .cmp .t small{display:block;font-family:var(--font-mono);font-size:11px;color:var(--soft)}
+  .sizes{background:var(--paper-2);border:1px solid var(--rule);border-radius:10px;padding:22px}
+  .sizerow{display:flex;align-items:flex-end;gap:36px;flex-wrap:wrap}
+  .sizeitem{text-align:center}
+  .sizeitem .box{height:36px;display:flex;align-items:center;justify-content:center}
+  .sizeitem svg{color:var(--ink)}
+  .sizeitem span{font-family:var(--font-mono);font-size:11px;color:var(--soft)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule)}
+  th{font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--soft);
+     text-transform:uppercase;letter-spacing:.08em}
+  td code{font-family:var(--font-mono);font-size:11px;color:var(--accent-lift)}
+  td.mono{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+  .note{margin-top:24px;padding:16px 20px;border-left:2px solid var(--accent-lift);
+        background:var(--paper-2);border-radius:0 8px 8px 0;color:var(--muted);font-size:13px}
+  .note b{color:var(--ink)}
+  footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--rule);
+         font-family:var(--font-mono);font-size:11px;color:var(--soft);
+         display:flex;justify-content:space-between}
+  @media(max-width:760px){.wrap{padding:36px 20px 64px}.grid{grid-template-columns:repeat(2,1fr)}
+    .diag,.compare{grid-template-columns:1fr}h1{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">PlayerLite · Icon System · Proposal v2</div>
+    <h1>一套图标，一个声音</h1>
+    <p class="lede">这不是把某一枚画得更好看，而是解决<em>整套图标在打架</em>的问题：三枚功能不同的按钮共用一个图形，实心与线性混在一排，视觉重量忽轻忽重。这一版用<em>统一的线性语言</em>和<em>去重的语义</em>重画全部 16 枚。</p>
+  </header>
+
+  <section>
+    <h2>01 / 为什么重做</h2>
+    <div class="diag">
+      <article>
+        <div class="num">FINDING 01</div>
+        <h3>语义撞脸</h3>
+        <p>快退、快进、刷新共用「288° 圆弧 + 箭头」，仅做镜像。三个不同功能长成同一个样子，用户只能靠位置猜。</p>
+      </article>
+      <article>
+        <div class="num">FINDING 02</div>
+        <h3>语言混用</h3>
+        <p>播放/切曲/随机/循环是实心，返回/全屏/快退是线性。同一排传输控制里两套语汇并存，永远差一口气。</p>
+      </article>
+      <article>
+        <div class="num">FINDING 03</div>
+        <h3>重量不一</h3>
+        <p>实心图标顶满 24 格，线性图标却缩在中间；三角形有的尖有的圆。整套放在一起像从不同图标库拼来的。</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>02 / 设计系统</h2>
+    <div class="tokens">
+      <div class="token"><b>24 × 24</b><span>统一网格 · 内容落在 5–19</span></div>
+      <div class="token"><b>1.8 px</b><span>唯一线宽 · 全图标通用</span></div>
+      <div class="token"><b>round / round</b><span>圆头端点 · 圆角接点</span></div>
+      <div class="token"><b>currentColor</b><span>单色 · 跟随上下文</span></div>
+      <div class="token"><b>#0066CC</b><span>唯一强调 · 只给主播放键</span></div>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:28px;align-items:center;background:var(--paper-2);border:1px solid var(--rule);border-radius:10px;padding:18px 22px">
+      <svg viewBox="0 0 24 24" width="72" height="72" role="img" aria-labelledby="iconv2-anatomy-title iconv2-anatomy-desc" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink);flex:none">
+        <title id="iconv2-anatomy-title">PlayerLite 图标绘制基准示意</title>
+        <desc id="iconv2-anatomy-desc">24 乘 24 网格中的播放三角，采用 1.8 像素统一线宽、圆头端点与圆角接点，内容落在 5 到 19 的安全区内。</desc>
+        <rect x="0.9" y="0.9" width="22.2" height="22.2" rx="1" stroke="var(--rule-solid)" stroke-width="0.6"/>
+        <path d="M8.6 5.6 L18.2 12 L8.6 18.4 Z"/>
+        <path d="M5 5 V3 M5 5 H3" stroke="var(--soft)"/>
+      </svg>
+      <div style="font-size:12px;color:var(--muted)">
+        <b style="color:var(--ink);font-size:13px">统一绘制基准</b><br>
+        外框为 24 网格，内容控制在 5–19 安全区；所有描边共用 1.8px 圆头圆角。这枚播放三角是整套图标的锚，其余 15 枚按同一视觉重量校准。
+      </div>
+    </div>
+    <div class="note"><b>为什么全线性：</b>用户反复要求「风格统一」，最彻底的答案就是取消实心/线性的分工。线性图标在 16–20px 小尺寸下比实心更易分辨细节，且与本应用既有的 1.8px 线性图标完全兼容，落地成本最低。</div>
+  </section>
+
+  <section>
+    <h2>03 / 图标总览 · 16 枚</h2>
+
+    <div class="group">
+      <div class="group-label">传输控制 · 主操作</div>
+      <div class="grid">
+        <div class="cell primary"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6 L18.2 12 L8.6 18.4 Z"/></svg></div><h4>播放</h4><div class="use">PLAY</div><div class="desc">轮廓三角，视觉重心右移补偿</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.6 V18.4 M15 5.6 V18.4"/></svg></div><h4>暂停</h4><div class="use">PAUSE</div><div class="desc">双竖线，与播放同一安全区</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5.6 V18.4"/><path d="M18.2 6.3 L9.6 12 L18.2 17.7 Z"/></svg></div><h4>上一首</h4><div class="use">PREV</div><div class="desc">竖线 + 左三角（切曲语义）</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5.6 V18.4"/><path d="M5.8 6.3 L14.4 12 L5.8 17.7 Z"/></svg></div><h4>下一首</h4><div class="use">NEXT</div><div class="desc">PREV 的水平镜像 · 同源保证</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.8 6.8 L5.4 12 L11.8 17.2 Z"/><path d="M18.6 6.8 L12.2 12 L18.6 17.2 Z"/></svg></div><h4>快退 10 秒</h4><div class="use">SKIP_BACK</div><div class="desc">双三角 · 与切曲明确区分</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 6.8 L18.6 12 L12.2 17.2 Z"/><path d="M5.4 6.8 L11.8 12 L5.4 17.2 Z"/></svg></div><h4>快进 10 秒</h4><div class="use">SKIP_FORWARD</div><div class="desc">SKIP_BACK 的水平镜像</div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">导航与设置 · 次操作</div>
+      <div class="grid">
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 L7.5 12 L14.5 18.5"/></svg></div><h4>返回</h4><div class="use">BACK</div><div class="desc">细箭头，比切曲三角更轻</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9 L12 14.5 L17.5 9"/></svg></div><h4>收起</h4><div class="use">CHEVRON_DOWN</div><div class="desc">与返回共用圆角折线语法</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9 V5 H9"/><path d="M15 5 H19 V9"/><path d="M19 15 V19 H15"/><path d="M9 19 H5 V15"/></svg></div><h4>全屏</h4><div class="use">FULLSCREEN</div><div class="desc">四角向外 · 端点圆头</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 V9 H5"/><path d="M15 5 V9 H19"/><path d="M19 15 H15 V19"/><path d="M5 15 H9 V19"/></svg></div><h4>退出全屏</h4><div class="use">EXIT_FULLSCREEN</div><div class="desc">四角向内 · 与全屏互逆</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.8 12 A6.8 6.8 0 1 1 16.4 6.5"/><path d="M13.2 4.8 L16.8 6.5 L13.8 9.4"/></svg></div><h4>刷新</h4><div class="use">REFRESH</div><div class="desc">圆弧 + 线性尖角 · 尖端贴弧</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="1.15"/><circle cx="12" cy="12" r="1.15"/><circle cx="12" cy="18" r="1.15"/></svg></div><h4>更多</h4><div class="use">MORE</div><div class="desc">竖三点 · 半径与线宽同量级</div></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">状态与模式 · 切换</div>
+      <div class="grid">
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9 V18.5"/><path d="M12 5.5 V18.5"/><path d="M16 7.5 V18.5"/></svg></div><h4>播放中</h4><div class="use">PLAYING</div><div class="desc">三竖条均衡器 · 左矮中高右次</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.5 H20 V7.5"/><path d="M4 20 L20 4"/><path d="M20 16.5 V20 H16.5"/><path d="M14.5 14.5 L20 20"/><path d="M4 4 L8.5 8.5"/></svg></div><h4>随机</h4><div class="use">SHUFFLE</div><div class="desc">贯穿折线 + 双折角 · 标准交叉语义</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 L20 5.5 L17 8.5"/><path d="M4 12 V10 A3.5 3.5 0 0 1 7.5 6.5 H20"/><path d="M7 21.5 L4 18.5 L7 15.5"/><path d="M20 12 V14 A3.5 3.5 0 0 1 16.5 17.5 H4"/></svg></div><h4>循环</h4><div class="use">REPEAT</div><div class="desc">双箭头回环 · 34px 下仍读成「循环」</div></div>
+        <div class="cell"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 L20 5.5 L17 8.5"/><path d="M4 12 V10 A3.5 3.5 0 0 1 7.5 6.5 H20"/><path d="M7 21.5 L4 18.5 L7 15.5"/><path d="M20 12 V14 A3.5 3.5 0 0 1 16.5 17.5 H4"/><path d="M11 10.5 L12.3 9.2 V14.8 M10.6 14.8 H14"/></svg></div><h4>单曲循环</h4><div class="use">REPEAT_ONE</div><div class="desc">回环内嵌「1」· 同线宽</div></div>
+      </div>
+    </div>
+    <div class="note">16 枚图标全部 <b>fill: none / stroke: currentColor / stroke-width: 1.8 / round cap + round join</b>，唯一例外是 MORE 的圆点（点本身无空心形态）与主播放键（延续应用的蓝色圆形按钮，图标用白色）。</div>
+  </section>
+
+  <section>
+    <h2>04 / 关键改进 · 语义去重</h2>
+    <div class="compare">
+      <div class="cmp old">
+        <h3>现在 · 三枚撞脸</h3>
+        <div class="row"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15.75 5.5 A7.5 7.5 0 1 0 19.5 15.2"/><path d="M9.2 3.8 L6.2 6.5 L9.8 7.2 Z" fill="currentColor" stroke="none"/></svg><div class="t">快退<small>SKIP_BACK · 圆弧箭头</small></div></div>
+        <div class="row"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="transform:scaleX(-1)"><path d="M15.75 5.5 A7.5 7.5 0 1 0 19.5 15.2"/><path d="M9.2 3.8 L6.2 6.5 L9.8 7.2 Z" fill="currentColor" stroke="none"/></svg><div class="t">快进<small>SKIP_FORWARD · 只是镜像</small></div></div>
+        <div class="row"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15.75 5.5 A7.5 7.5 0 1 0 19.5 15.2"/><path d="M9.2 3.8 L6.2 6.5 L9.8 7.2 Z" fill="currentColor" stroke="none"/></svg><div class="t">刷新<small>REFRESH · 和快退完全相同</small></div></div>
+      </div>
+      <div class="cmp new">
+        <h3>新版 · 三套独立语义</h3>
+        <div class="row"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.8 6.8 L5.4 12 L11.8 17.2 Z"/><path d="M18.6 6.8 L12.2 12 L18.6 17.2 Z"/></svg><div class="t">快退<small>SKIP_BACK · 双三角</small></div></div>
+        <div class="row"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 6.8 L18.6 12 L12.2 17.2 Z"/><path d="M5.4 6.8 L11.8 12 L5.4 17.2 Z"/></svg><div class="t">快进<small>SKIP_FORWARD · 双三角反向</small></div></div>
+        <div class="row"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.8 12 A6.8 6.8 0 1 1 16.4 6.5"/><path d="M13.2 4.8 L16.8 6.5 L13.8 9.4"/></svg><div class="t">刷新<small>REFRESH · 尖角贴弧</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>05 / 尺寸适配</h2>
+    <div class="sizes">
+      <div class="sizerow">
+        <div class="sizeitem"><div class="box"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6 L18.2 12 L8.6 18.4 Z"/></svg></div><span>16 px</span></div>
+        <div class="sizeitem"><div class="box"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6 L18.2 12 L8.6 18.4 Z"/></svg></div><span>20 px</span></div>
+        <div class="sizeitem"><div class="box"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6 L18.2 12 L8.6 18.4 Z"/></svg></div><span>24 px</span></div>
+        <div class="sizeitem"><div class="box"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6 L18.2 12 L8.6 18.4 Z"/></svg></div><span>32 px</span></div>
+        <div class="sizeitem"><div class="box"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.8 12 A6.8 6.8 0 1 1 16.4 6.5"/><path d="M13.2 4.8 L16.8 6.5 L13.8 9.4"/></svg></div><span>刷新 16 px</span></div>
+        <div class="sizeitem"><div class="box"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.8 12 A6.8 6.8 0 1 1 16.4 6.5"/><path d="M13.2 4.8 L16.8 6.5 L13.8 9.4"/></svg></div><span>刷新 20 px</span></div>
+      </div>
+      <div class="note">16px 是列表小图标下限。轮廓三角在这种尺寸下仍可辨认，实心三角会糊成一团——这是选择全线性的实际收益。</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>06 / 落地映射</h2>
+    <table>
+      <thead><tr><th>IconDrawable 常量</th><th>用途</th><th>形态</th><th>改动</th></tr></thead>
+      <tbody>
+        <tr><td><code>PLAY / PAUSE</code></td><td>播放 / 暂停</td><td class="mono">轮廓三角 / 双竖线</td><td>实心 → 线性</td></tr>
+        <tr><td><code>PREV / NEXT</code></td><td>切曲 · 切集</td><td class="mono">竖线 + 三角 · 镜像同源</td><td>实心 → 线性</td></tr>
+        <tr><td><code>SKIP_BACK / SKIP_FORWARD</code></td><td>±10 秒</td><td class="mono">双三角 · 镜像同源</td><td>重画 · 脱离圆弧</td></tr>
+        <tr><td><code>REFRESH</code></td><td>重新扫描</td><td class="mono">圆弧 + 线性尖角 · 尖端贴弧</td><td>重画 · 与快进去重</td></tr>
+        <tr><td><code>BACK / CHEVRON_DOWN</code></td><td>返回 / 收起</td><td class="mono">圆角折线箭头</td><td>沿用线性</td></tr>
+        <tr><td><code>FULLSCREEN / EXIT_FULLSCREEN</code></td><td>全屏 / 退出</td><td class="mono">四角括号</td><td>沿用线性</td></tr>
+        <tr><td><code>PLAYING</code></td><td>播放中指示</td><td class="mono">三竖条 · 左矮中高右次</td><td>实心 → 线性</td></tr>
+        <tr><td><code>SHUFFLE / REPEAT / REPEAT_ONE</code></td><td>随机 / 循环 / 单曲</td><td class="mono">轮廓折带 + 回环</td><td>实心 → 线性</td></tr>
+        <tr><td><code>MORE</code></td><td>设置入口</td><td class="mono">竖三点</td><td>沿用</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>待确认：</b>① 全套线性是否接受（主播放键仍保留蓝色圆底）；② 快退/快进改为双三角是否符合车机场景的辨识习惯；③ 确认后再落到 <code>IconDrawable.java</code> 与原型内联 SVG，并同步 SPEC / 任务清单。</div>
+  </section>
+
+  <footer>
+    <span>PlayerLite · Icon System v2 · Proposal</span>
+    <span>24 grid / 1.8 stroke / 16 glyphs / 2026-11-26</span>
+  </footer>
+
+</div>
+</body>
+</html>

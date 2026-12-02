@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <!-- 播放页背景：顶部略亮，向下压到近黑，让 268dp 封面成为唯一亮面 -->
+    <gradient
+        android:angle="270"
+        android:centerColor="#FF10151D"
+        android:centerY="0.46"
+        android:endColor="@color/stage_bg_deep"
+        android:startColor="#FF1B2532"
+        android:type="linear" />
+</shape>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 大屏手机 / 小平板（≥400dp）：元素放大一档，触摸区仍保持 48dp。 -->
+<resources>
+    <dimen name="appbar_height">56dp</dimen>
+    <dimen name="tabs_height">48dp</dimen>
+    <dimen name="list_row_height">68dp</dimen>
+    <dimen name="mini_height">68dp</dimen>
+
+    <dimen name="cover_row">52dp</dimen>
+    <dimen name="cover_mini">48dp</dimen>
+    <dimen name="cover_big">296dp</dimen>
+    <dimen name="cover_land">136dp</dimen>
+    <dimen name="thumb_width">104dp</dimen>
+    <dimen name="thumb_height">58dp</dimen>
+    <dimen name="play_big">64dp</dimen>
+
+    <dimen name="gutter">20dp</dimen>
+    <dimen name="gutter_small">14dp</dimen>
+    <dimen name="gap_sm">8dp</dimen>
+    <dimen name="gap_md">18dp</dimen>
+    <dimen name="gap_lg">28dp</dimen>
+    <dimen name="seek_thumb_size">16dp</dimen>
+    <dimen name="seek_thumb_offset">8dp</dimen>
+
+    <dimen name="row_padding_v">9dp</dimen>
+    <dimen name="row_subtitle_gap">3dp</dimen>
+    <dimen name="playing_indicator">18dp</dimen>
+    <dimen name="divider_inset">86dp</dimen>
+    <dimen name="playing_bar_width">3dp</dimen>
+    <dimen name="playing_bar_height">48dp</dimen>
+    <dimen name="folder_lead_width">26dp</dimen>
+    <dimen name="folder_divider_inset">60dp</dimen>
+    <dimen name="folder_track_min_height">56dp</dimen>
+    <dimen name="folder_track_padding_v">8dp</dimen>
+    <dimen name="folder_track_indent">60dp</dimen>
+    <dimen name="track_lead_width">22dp</dimen>
+    <dimen name="track_playing_size">16dp</dimen>
+
+    <dimen name="mini_progress_height">2dp</dimen>
+    <dimen name="mini_time_gap">2dp</dimen>
+    <dimen name="view_mode_padding_v">9dp</dimen>
+    <dimen name="view_mode_padding_h">12dp</dimen>
+    <dimen name="folder_path_padding_v">7dp</dimen>
+    <dimen name="panel_padding">14dp</dimen>
+
+    <dimen name="player_panel_padding_h">22dp</dimen>
+    <dimen name="player_meta_row_gap">7dp</dimen>
+    <dimen name="player_play_padding">16dp</dimen>
+    <dimen name="lyrics_hint_max_width">280dp</dimen>
+    <dimen name="lyrics_access_padding_h">16dp</dimen>
+    <dimen name="lyrics_access_padding_v">7dp</dimen>
+    <dimen name="lyrics_inset">28dp</dimen>
+
+    <dimen name="stage_scrim_top">70dp</dimen>
+    <dimen name="stage_scrim_bottom">104dp</dimen>
+    <dimen name="stage_title_margin_start">16dp</dimen>
+    <dimen name="stage_title_margin_end">62dp</dimen>
+    <dimen name="stage_title_margin_top">12dp</dimen>
+    <dimen name="stage_control_padding_h">14dp</dimen>
+    <dimen name="stage_control_padding_v">9dp</dimen>
+    <dimen name="stage_time_width">50dp</dimen>
+    <dimen name="stage_chip_width">104dp</dimen>
+    <dimen name="stage_chip_gap">10dp</dimen>
+    <dimen name="stage_seek_height">40dp</dimen>
+    <dimen name="stage_bubble_padding_h">7dp</dimen>
+    <dimen name="stage_play_padding">14dp</dimen>
+    <dimen name="stage_badge_padding_h">12dp</dimen>
+    <dimen name="stage_badge_padding_v">6dp</dimen>
+    <dimen name="stage_error_hint_gap">7dp</dimen>
+    <dimen name="stage_error_detail_gap">5dp</dimen>
+    <dimen name="stage_error_detail_max_width">280dp</dimen>
+    <dimen name="stage_error_action_gap">16dp</dimen>
+    <dimen name="stage_button_padding_h">20dp</dimen>
+    <dimen name="stage_button_padding_v">9dp</dimen>
+    <dimen name="stage_error_button_gap">12dp</dimen>
+
+    <dimen name="motif_row_radius">6.5dp</dimen>
+    <dimen name="motif_row_ring">1.75dp</dimen>
+    <dimen name="motif_mini_radius">6.5dp</dimen>
+    <dimen name="motif_player_radius">9dp</dimen>
+    <dimen name="motif_player_ring">1.25dp</dimen>
+    <dimen name="motif_video_radius">4.5dp</dimen>
+    <dimen name="motif_video_ring">1dp</dimen>
+
+    <dimen name="meta_panel_padding_h">22dp</dimen>
+    <dimen name="meta_panel_padding_top">20dp</dimen>
+    <dimen name="meta_panel_padding_bottom">18dp</dimen>
+    <dimen name="meta_panel_corner">18dp</dimen>
+    <dimen name="meta_panel_width">340dp</dimen>
+    <dimen name="meta_scroll_gap">10dp</dimen>
+    <dimen name="meta_row_gap">8dp</dimen>
+    <dimen name="meta_label_width">80dp</dimen>
+    <dimen name="settings_panel_padding_h">22dp</dimen>
+    <dimen name="settings_panel_padding_top">20dp</dimen>
+    <dimen name="settings_panel_padding_bottom">18dp</dimen>
+    <dimen name="settings_panel_corner">18dp</dimen>
+    <dimen name="settings_panel_width">320dp</dimen>
+    <dimen name="settings_row_height">56dp</dimen>
+    <dimen name="settings_row_gap">7dp</dimen>
+    <dimen name="settings_toggle_width">52dp</dimen>
+    <dimen name="settings_toggle_height">30dp</dimen>
+    <dimen name="player_cover_inset">10dp</dimen>
+    <dimen name="player_cover_min">72dp</dimen>
+</resources>

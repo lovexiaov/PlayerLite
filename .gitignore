@@ -1,0 +1,28 @@
+# Gradle 构建目录与缓存
+.gradle/
+build/
+app-*/build/
+common/build/
+
+# 本地环境（含 sdk.dir，因机器而异）
+local.properties
+
+# IDE
+.idea/
+*.iml
+captures/
+
+# 构建产物
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# 日志与临时文件
+*.log
+*.hprof
+.DS_Store
+
+# libVLC 解包中间产物
+jniLibs/**/libvlc/

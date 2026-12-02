@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>PlayerLite · 播放器形态高保真原型</title>
+<style>
+  :root{
+    color-scheme:light;
+    --shell-bg:#e9edf3; --shell-surface:#fff; --shell-text:#1d1d1f;
+    --shell-muted:#6e6e73; --shell-border:#d7dde7; --shell-accent:#0066cc;
+    --shell-weak:#e6f0fb;
+    --music-stage:#10151D; --music-accent:#7FB2E5; --music-graphic:#0066CC;
+    --music-t1:#F2F2F7; --music-t2:rgba(242,242,247,.62); --music-t3:rgba(242,242,247,.42);
+    --music-track:rgba(242,242,247,.18);
+    --anno:#0066cc;
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --shell-bg:#101720; --shell-surface:#1a232e; --shell-text:#eef2f7;
+    --shell-muted:#a3aebd; --shell-border:#334052; --shell-accent:#6aa9ff; --shell-weak:#1d3350;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--shell-bg);color:var(--shell-text);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  button,input{font:inherit}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--shell-accent);outline-offset:2px}
+  .shell{max-width:1200px;margin:0 auto;padding:18px 16px 56px}
+  .topbar{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+  /* 标题最小 360：工具行放不下时整体换行，标题不被压缩成两行 */
+  .topbar__title{flex:1 1 360px;min-width:360px}
+  .topbar h1{font-size:21px;margin:0;line-height:1.3;white-space:nowrap}
+  .topbar p{margin:4px 0 0;color:var(--shell-muted);font-size:13px}
+  .tool-row{display:flex;gap:8px;flex-wrap:wrap}
+  .tool{border:1px solid var(--shell-border);background:var(--shell-surface);color:var(--shell-text);
+    border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px}
+  .tool:hover{border-color:var(--shell-accent)}
+  .tool[aria-current="page"],.tool[aria-pressed="true"]{background:var(--shell-weak);border-color:var(--shell-accent);color:var(--shell-accent);font-weight:600}
+  .tool--primary{background:var(--shell-accent);border-color:var(--shell-accent);color:#fff;font-weight:600}
+  html[data-theme="dark"] .tool--primary{color:#0d1520}
+  .nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  .nav small{color:var(--shell-muted);font-size:11px;align-self:center;margin:0 6px 0 2px}
+  .car-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-6px 0 16px;font-size:12px;color:var(--shell-muted)}
+  .car-row strong{color:var(--shell-text);font-weight:600}
+  .car-row .tool{padding:6px 10px}
+  .view{display:none}.view.is-active{display:block}
+  .stage-note{background:var(--shell-surface);border:1px solid var(--shell-border);border-radius:10px;
+    padding:10px 14px;margin-bottom:16px;font-size:13px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .stage-note b{color:var(--shell-accent)}
+  .hint-line{color:var(--shell-muted);font-size:12px;margin:10px 0 0}
+  .board{background:var(--shell-surface);border:1px solid var(--shell-border);border-radius:14px;
+    padding:20px;display:flex;justify-content:center;gap:32px;flex-wrap:wrap;overflow-x:auto}
+  .board--stack{display:block}
+  .device-cap{text-align:center;color:var(--shell-muted);font-size:12px;margin-top:8px}
+  .device{position:relative;flex:0 0 auto;padding:8px;background:#20242b;border-radius:28px;
+    box-shadow:0 22px 48px rgba(16,24,40,.26),inset 0 0 0 1px #404752}
+  .device__inner{border-radius:21px;overflow:hidden;background:#000}
+  .statusbar{height:24px;background:#191d23;color:#e8edf3;display:flex;align-items:center;
+    justify-content:space-between;padding:0 13px;font-size:10px;letter-spacing:.3px}
+  .statusbar__i{display:flex;gap:6px;align-items:center}
+  .battery{width:16px;height:8px;border:1px solid #cfd6de;border-radius:1px;position:relative}
+  .battery::after{content:"";position:absolute;right:1px;top:1px;bottom:1px;width:10px;background:#cfd6de}
+  .navbar{height:42px;background:#191d23;display:flex;align-items:center;justify-content:space-around}
+  .navbar i{width:12px;height:12px;border:1.5px solid #98a2ad;opacity:.85;display:block}
+  .navbar .back{transform:rotate(45deg);border-right:0;border-top:0}
+  .navbar .home{border-radius:50%}.navbar .rec{border-radius:2px}
+  .screen{position:relative;overflow:hidden}
+  .screen--phone{width:360px;height:600px}
+  .screen--wide{width:640px;height:360px}
+  .grow{flex:1;min-width:0}
+  .ellip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .anno{display:none;position:absolute;z-index:60;background:var(--anno);color:#fff;font-size:9px;
+    padding:1px 5px;border-radius:2px;white-space:nowrap;pointer-events:none;top:-6px;left:8px;
+    box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  body.is-annotated .anno{display:block}
+  .anno--b{top:auto;bottom:5px}.anno--r{left:auto;right:8px}
+  /* app bar 顶边的标注要落在条内，否则会被设备圆角切掉 */
+  .appbar .anno--r{top:2px;right:10px}
+
+  /* ================= 视觉系统 =================
+     底色 #F5F6F8 / 面 #FFF / 三阶中性文字 / 单一强调色 #0066CC
+     4dp 网格；封面统一 6dp 圆角 + 1dp 内描边；图标 24 网格，主操作实心、次操作描边
+  */
+  .music-page{height:100%;background:#F5F6F8;display:flex;flex-direction:column;color:#1D1D1F}
+  .appbar{position:relative;height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;flex:0 0 auto}
+  .appbar h2{font-size:20px;font-weight:600;letter-spacing:-.2px;margin:0;line-height:1.2}
+  .appbar__meta{font-size:12px;color:#9AA0A6;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .ptabs{position:relative;height:48px;display:flex;border-bottom:1px solid rgba(0,0,0,.07);flex:0 0 auto}
+  .ptab{flex:1 1 0;min-width:0;position:relative;border:0;background:none;height:48px;padding:0;
+    font-size:14px;font-weight:500;color:#6E6E73;cursor:pointer;transition:color .15s}
+  .ptab.on{color:#0066CC;font-weight:600}
+  .ptab.on::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:3px;
+    border-radius:2px 2px 0 0;background:#0066CC}
+  .art{position:relative;overflow:hidden;border-radius:6px;background:#DDE1E6;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.10);flex:0 0 auto}
+
+  /* 封面构图：纯色拼贴，硬边、无渐变、无模糊。
+     底色 b 由数据给定，图形色 f / 强调色 a 由 --f / --a 注入。
+     8 种变体在 40dp 缩略图与 268dp 大封面上用同一套语言，
+     目的：任何尺寸下都读得出「这是一张设计过的封面」，而不是没加载出来的图。 */
+  .mot{position:absolute;inset:0;overflow:hidden;display:block}
+  .mot::before,.mot::after{content:"";position:absolute;display:block}
+  /* m1 出血圆盘 + 细环 */
+  .m1::before{width:76%;height:76%;border-radius:50%;right:-20%;top:-22%;background:var(--f,#fff)}
+  .m1::after{width:26%;height:26%;border-radius:50%;left:12%;bottom:14%;
+    box-shadow:inset 0 0 0 1.5px var(--a,#fff)}
+  /* m2 双竖条 */
+  .m2::before{width:17%;height:62%;left:20%;bottom:0;background:var(--f,#fff)}
+  .m2::after{width:17%;height:34%;left:45%;bottom:0;background:var(--a,#fff)}
+  /* m3 穹顶 + 小圆 */
+  .m3::before{width:88%;height:46%;left:6%;bottom:0;
+    border-radius:50% 50% 0 0/100% 100% 0 0;background:var(--f,#fff)}
+  .m3::after{width:16%;height:16%;border-radius:50%;right:16%;top:16%;background:var(--a,#fff)}
+  /* m4 斜带 */
+  .m4::before{width:150%;height:30%;left:-25%;top:24%;transform:rotate(-22deg);background:var(--f,#fff)}
+  .m4::after{width:150%;height:9%;left:-25%;top:66%;transform:rotate(-22deg);background:var(--a,#fff)}
+  /* m5 横条旗 */
+  .m5::before{width:100%;height:100%;left:0;top:0;
+    background:repeating-linear-gradient(180deg,var(--f,#fff) 0 17%,transparent 17% 33%)}
+  .m5::after{width:26%;height:26%;right:12%;bottom:12%;background:var(--a,#fff)}
+  /* m6 同心环 */
+  .m6::before{width:66%;height:66%;border-radius:50%;left:17%;top:17%;
+    box-shadow:inset 0 0 0 2px var(--f,#fff)}
+  .m6::after{width:26%;height:26%;border-radius:50%;left:37%;top:37%;background:var(--a,#fff)}
+  /* m7 斜切三角 + 方块 */
+  .m7::before{width:100%;height:100%;left:0;top:0;background:var(--f,#fff);
+    clip-path:polygon(0 100%,100% 100%,100% 44%)}
+  .m7::after{width:24%;height:24%;left:14%;top:16%;background:var(--a,#fff)}
+  /* m8 双方块 */
+  .m8::before{width:56%;height:56%;right:-8%;bottom:-10%;background:var(--f,#fff)}
+  .m8::after{width:22%;height:22%;left:14%;top:18%;background:var(--a,#fff)}
+  .m-list{flex:1;overflow-y:auto;background:#fff;position:relative}
+  .m-row{position:relative;display:flex;align-items:center;gap:12px;height:64px;padding:0 16px}
+  .m-row::after{content:"";position:absolute;left:76px;right:0;bottom:0;height:1px;background:rgba(0,0,0,.07)}
+  .m-row:last-child::after{display:none}
+  .m-row .art{width:48px;height:48px}
+  .m-row .txt{flex:1;min-width:0}
+  .m-row .ttl{font-size:15px;font-weight:500;letter-spacing:-.1px;color:#1D1D1F}
+  .m-row .sub{font-size:12.5px;color:#6E6E73;margin-top:3px}
+  .m-row .dur{font-size:12px;color:#9AA0A6;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .m-row.playing{background:#EBF3FB}
+  .m-row.playing::after{background:transparent}
+  .m-row.playing .ttl,.m-row.current .ttl{color:#0066CC}
+  /* 「当前曲目但已暂停」也要可辨识，否则列表与迷你条各说各话 */
+  .m-row.current .art{box-shadow:inset 0 0 0 1.5px #0066CC}
+  .eq{display:flex;align-items:flex-end;gap:2px;height:14px;flex:0 0 auto;margin-right:2px}
+  .eq i{width:2.5px;border-radius:1px;background:#0066CC;display:block}
+  .eq i:nth-child(1){height:14px}.eq i:nth-child(2){height:8px}.eq i:nth-child(3){height:11px}
+
+  .mini{position:relative;height:64px;display:flex;align-items:center;gap:12px;padding:0 6px 0 16px;
+    background:#fff;border-top:1px solid rgba(0,0,0,.07);flex:0 0 auto}
+  /* 迷你条顶边的 2dp 进度线：不打开播放页也能知道播到哪 */
+  .mini::before{content:"";position:absolute;left:0;top:-1px;height:2px;width:var(--p,0%);
+    background:#0066CC;transition:width .25s linear}
+  .mini .art{width:44px;height:44px}
+  .mini .ttl{font-size:14px;font-weight:600;color:#1D1D1F}
+  .mini .tm{font-size:11.5px;color:#6E6E73;margin-top:2px;font-variant-numeric:tabular-nums}
+  .m-footnote{display:none}
+
+  .ib,.icobtn{width:44px;height:44px;border:0;background:none;color:inherit;display:flex;align-items:center;
+    justify-content:center;cursor:pointer;border-radius:50%;flex:0 0 auto;padding:0}
+  .icobtn:hover,.ib:hover{background:rgba(0,0,0,.04)}
+  .icobtn.dark:hover,.ib.dark:hover{background:rgba(255,255,255,.08)}
+
+  /* 音乐播放页：深色舞台，只用一个强调色 */
+  .mpage{height:100%;display:flex;flex-direction:column;padding:0 20px 14px;position:relative;overflow:hidden;
+    color:#F2F2F7;background:linear-gradient(180deg,#1B2532 0%,#10151D 46%,#0A0E14 100%)}
+  .mpage__glow,.mpage__scrim{display:none}
+  .mpage__top{height:56px;display:flex;align-items:center;gap:4px;position:relative;z-index:2}
+  .mpage__top .t{font-size:13px;font-weight:500;color:rgba(242,242,247,.60);letter-spacing:.2px}
+  .cover-big{position:relative;z-index:2;width:100%;max-width:268px;aspect-ratio:1/1;margin:8px auto 0;
+    border-radius:8px;overflow:hidden;box-shadow:0 20px 44px rgba(0,0,0,.52),inset 0 0 0 1px rgba(255,255,255,.10)}
+  .cover-big::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  .cover-big .mono{display:none}
+  /* 视觉区：封面与歌词互斥，共用同一块空间，切换时不跳版。
+     视觉区吃掉所有剩余高度（与实现里 layout_weight=1 的 playerVisual 一致），
+     元信息区不再用 margin-top:auto 抢空间，否则歌词区会被压成一条窄带。 */
+  .mvisual{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
+  .mvisual .cover-big{margin:8px auto 0}
+  .lyrics-layer{position:absolute;inset:0;display:none;overflow:hidden;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%);
+    mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%)}
+  .mpage.show-lyrics .cover-big{display:none}
+  .mpage.show-lyrics .lyrics-layer{display:block}
+  .lyrics-scroll{position:absolute;left:0;right:0;top:0;padding:0 24px;
+    transition:transform .35s cubic-bezier(.22,.61,.36,1);will-change:transform}
+  .lyrics-line{font-size:15px;line-height:1.75;color:rgba(242,242,247,.42);text-align:center;
+    padding:2px 0;opacity:.8;transition:color .2s ease,opacity .2s ease}
+  .lyrics-line.on{color:#F2F2F7;opacity:1;font-weight:600;font-size:16.5px}
+  .lyrics-empty{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+    justify-content:center;gap:10px;text-align:center;padding:0 32px}
+  .lyrics-empty.on{display:flex}
+  .lyrics-empty .t1{font-size:14px;color:rgba(242,242,247,.78)}
+  .lyrics-empty .t2{font-size:12px;color:rgba(242,242,247,.45);line-height:1.6}
+  .lyrics-empty .pill{cursor:default}
+  .mpage__meta{position:relative;z-index:2;padding-top:16px}
+  .mpage__title{font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.2px}
+  .mpage__artist{font-size:13px;color:rgba(242,242,247,.62);margin-top:6px;
+    display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .mpage__state{font-size:11px;color:rgba(242,242,247,.45);flex:0 0 auto}
+  .mseek{position:relative;z-index:2;margin-top:14px}
+  .mseek input{width:100%;height:28px;-webkit-appearance:none;appearance:none;background:none;cursor:pointer;margin:0}
+  .mseek input::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+    background:linear-gradient(90deg,#F2F2F7 var(--p,0%),rgba(242,242,247,.26) var(--p,0%))}
+  .mseek input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;
+    background:#fff;margin-top:-4px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .times{display:flex;justify-content:space-between;font-size:11px;color:rgba(242,242,247,.45);
+    font-variant-numeric:tabular-nums;margin-top:-2px}
+  /* 技术信息行：左侧点开歌曲信息，右侧切换封面 / 歌词 */
+  .mtech-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .mtech{flex:1;min-width:0;font-size:11px;color:rgba(242,242,247,.42);text-align:left;
+    background:none;border:0;padding:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mtech:hover{color:rgba(242,242,247,.72)}
+  .pill{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:13px;
+    background:rgba(242,242,247,.12);color:rgba(242,242,247,.80);font-size:11.5px;font-weight:500;
+    border:0;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+  .pill:hover{background:rgba(242,242,247,.20)}
+  .pill.on{background:rgba(0,102,204,.92);color:#fff}
+  /* 歌曲信息浮层：浮在播放页之上，关掉即回到播放页，不进导航 */
+  .meta-overlay{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;
+    padding:0 20px;background:rgba(0,0,0,.55)}
+  .meta-overlay.on{display:flex}
+  .meta-card{width:100%;max-height:76%;display:flex;flex-direction:column;
+    background:#161B23;border-radius:16px;padding:16px 18px 14px;overflow:hidden;
+    box-shadow:0 18px 44px rgba(0,0,0,.55)}
+  .meta-card__t{font-size:12px;color:rgba(242,242,247,.62);margin-bottom:2px}
+  .meta-card__body{overflow-y:auto;margin-top:6px}
+  .meta-row{display:flex;gap:10px;padding:6px 0;border-top:1px solid rgba(242,242,247,.07)}
+  .meta-row:first-child{border-top:0}
+  .meta-row .k{flex:0 0 66px;font-size:12.5px;color:rgba(242,242,247,.62)}
+  .meta-row .v{flex:1;min-width:0;font-size:13.5px;color:#F2F2F7;word-break:break-all;line-height:1.45}
+  .mctrl{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+  .mctrl .icobtn{color:rgba(242,242,247,.86)}
+  .play-big{width:60px;height:60px;border-radius:50%;border:0;background:#0066CC;color:#fff;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 8px 18px rgba(0,102,204,.30)}
+  .mactions{position:relative;z-index:2;display:flex;justify-content:center;gap:28px;margin-top:6px}
+  .mactions .icobtn{width:40px;height:40px;color:rgba(242,242,247,.55)}
+
+  /* 视频页：浏览层与音乐共用浅色主题；只有舞台保持深色，舞台在上、列表在下 */
+  .vpage{height:100%;background:#F5F6F8;color:#1D1D1F;display:flex;flex-direction:column;overflow:hidden}
+  .vstage{position:relative;flex:0 0 auto;aspect-ratio:16/9;background:#000;overflow:hidden;
+    box-shadow:0 1px 0 rgba(0,0,0,.08)}
+  .vframe{position:absolute;inset:0}
+  /* 16:9 宽画面：把封面构图改写成「天空 + 地平线」。
+     主图形留作太阳/主体，强调标改作下方的地面暗带——
+     同一个封面数据在方形与宽幅里各有一套合理构图，也不会在进度条后面多出孤零零的圆圈。 */
+  .vframe>.mot::after,.land-stage .stage-img>.mot::after{
+    content:"";display:block;left:0;right:0;top:auto;bottom:0;width:auto;height:38%;
+    border:0;border-radius:0;box-shadow:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.46))}
+  .vframe>.mot::before,.land-stage .stage-img>.mot::before{opacity:.86}
+  /* 内联舞台下方有 80dp 控制层，中央播放键改 42% / 44dp 才能落在空白区，
+     否则 56dp + 50% 会压在进度条上（实测重叠 20dp） */
+  .vstage .center-play{top:42%;width:44px;height:44px}
+  .vframe::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+  .vplayer{position:relative;background:#000;overflow:hidden;color:#fff}
+  .center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56px;height:56px;
+    border-radius:50%;border:0;background:rgba(10,14,20,.52);color:#fff;display:flex;align-items:center;
+    justify-content:center;cursor:pointer;z-index:4;box-shadow:0 0 0 1px rgba(255,255,255,.20)}
+  .vctl{position:absolute;inset:0;transition:opacity .18s;z-index:3}
+  .hidden-ctl .vctl{opacity:0;pointer-events:none}
+  /* 全屏退出常驻：放在 .vctl 之外，控制层淡隐时出口仍在 */
+  .fs-exit{position:absolute;right:12px;bottom:8px;width:40px;height:40px;z-index:5;color:#fff;
+    border:0;border-radius:50%;background:rgba(0,0,0,.60);display:flex;align-items:center;justify-content:center}
+  .scrim-top{position:absolute;left:0;right:0;top:0;height:96px;
+    background:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,0))}
+  .scrim-bottom{position:absolute;left:0;right:0;bottom:0;height:128px;
+    background:linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,0))}
+  .vtop{position:absolute;top:0;left:0;right:0;height:48px;padding:0 6px 0 12px;
+    display:flex;align-items:center;gap:2px;z-index:2}
+  .vtop .title{font-size:13px;font-weight:500;flex:1;min-width:0;color:#F2F2F7}
+  .vtop .ib{width:36px;height:36px;color:#fff}
+  .vtop .ib.big{width:40px;height:40px}
+  .vbottom{position:absolute;left:0;right:0;bottom:0;padding:0 12px 8px;z-index:2}
+  .vtimes .cur{color:#F2F2F7}
+  .vtimes .tot{color:rgba(242,242,247,.55)}
+  .vtimes{display:flex;justify-content:space-between;font-size:10.5px;color:rgba(242,242,247,.6);
+    font-variant-numeric:tabular-nums;margin-bottom:-4px}
+  .vseek{width:100%;height:24px;-webkit-appearance:none;appearance:none;background:none;cursor:pointer;margin:0}
+  .vseek::-webkit-slider-runnable-track{height:3px;border-radius:2px;
+    background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.26) var(--p,0%))}
+  .vseek::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;
+    background:#fff;margin-top:-3.5px}
+  .vtransport{display:flex;align-items:center;gap:2px}
+  .vtransport .ib,.vtransport .icobtn{width:36px;height:36px;color:#fff}
+  .vtransport .play{width:40px;height:40px;border-radius:50%;background:#0066CC;
+    box-shadow:0 4px 12px rgba(0,102,204,.4)}
+  .vtransport .spacer{flex:1}
+  .txtbtn{border:0;background:none;color:rgba(242,242,247,.9);font-size:12px;font-weight:500;
+    cursor:pointer;padding:8px 6px}
+  .vlist{flex:1;overflow-y:auto;padding:6px 0}
+  .vcard{position:relative;display:flex;gap:12px;padding:8px 16px;cursor:pointer}
+  .vcard .thumb{position:relative;width:96px;height:54px;border-radius:4px;overflow:hidden;flex:0 0 96px;
+    background:#1A212B;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  .vcard .thumb::after{content:"";position:absolute;inset:0;z-index:1;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+  /* 96×54 的缩略图上强调标只有 25×14，读起来像贴纸，去掉只留主图形 */
+  .vcard .thumb>.mot::after{display:none}
+  .vcard .vdur{position:absolute;right:4px;bottom:4px;z-index:2;background:rgba(0,0,0,.74);
+    border-radius:3px;font-size:9.5px;line-height:1.6;padding:0 4px;color:#fff;
+    font-variant-numeric:tabular-nums}
+  .vcard .vmeta{min-width:0;display:flex;flex-direction:column;justify-content:center;flex:1}
+  .vcard .t{font-size:13.5px;font-weight:500;color:#1D1D1F}
+  .vcard .s{font-size:11.5px;color:#6E6E73;margin-top:4px}
+  .vcard.playing .t{color:#0066CC}
+  .vcard.playing::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;
+    background:#0066CC;border-radius:0 2px 2px 0}
+  .seek-bubble{position:absolute;bottom:52px;z-index:7;background:rgba(0,0,0,.85);color:#fff;border-radius:6px;
+    padding:3px 8px;font-size:11px;transform:translateX(-50%);display:none;pointer-events:none;white-space:nowrap}
+  .more-menu{position:absolute;right:10px;bottom:52px;z-index:9;min-width:150px;padding:6px;display:none;
+    background:rgba(22,27,35,.98);border:1px solid rgba(255,255,255,.12);border-radius:10px;
+    box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  .more-menu.on{display:block}
+  .more-menu button{display:block;width:100%;text-align:left;border:0;background:none;color:#fff;
+    font-size:13px;padding:9px 10px;border-radius:6px;cursor:pointer}
+  .more-menu button:hover{background:rgba(255,255,255,.08)}
+  .more-menu .note{color:rgba(255,255,255,.45);font-size:10.5px;padding:6px 10px 4px;line-height:1.5}
+  .vplay-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;font-size:13px;
+    font-weight:600;color:#fff;background:rgba(0,0,0,.55);border-radius:14px;padding:4px 12px}
+  .vmask{position:absolute;inset:0;z-index:8;background:rgba(6,9,13,.78);display:none;flex-direction:column;
+    align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center;color:#fff}
+  .vmask__t{font-size:14px;font-weight:600}
+  .vmask__m{font-size:11.5px;color:rgba(255,255,255,.65);max-width:220px;line-height:1.5}
+  .vmask__b{display:flex;gap:8px;margin-top:10px}
+  .vmask__b button{border:1px solid rgba(255,255,255,.28);background:none;color:#fff;font-size:12px;
+    padding:7px 14px;border-radius:16px;cursor:pointer}
+  .vstrip,.vcapsule{display:none}
+  .vstrip .c{color:#fff}
+
+  .ptabs--land{background:transparent}
+  .land-page{height:100%;background:#F5F6F8;color:#1D1D1F;display:flex}
+  .land-left{width:60%;min-width:0;display:flex;flex-direction:column;border-right:1px solid rgba(0,0,0,.07)}
+  .land-title{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;font-size:16px;font-weight:600}
+  .land-scan{flex:1;min-width:0;font-size:11px;font-weight:400;color:#9AA0A6;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .land-refresh{height:30px;padding:0 12px;border:1px solid rgba(0,0,0,.12);border-radius:15px;background:#fff;
+    color:#1D1D1F;font-size:12px;cursor:pointer;flex:0 0 auto}
+  .land-list-wrap{position:relative;flex:1;min-height:0;background:#fff}
+  .land-list{height:100%;overflow-y:auto}
+  .land-row{position:relative;display:flex;align-items:center;gap:10px;height:56px;padding:0 16px}
+  .land-row::after{content:"";position:absolute;left:66px;right:0;bottom:0;height:1px;background:rgba(0,0,0,.06)}
+  .land-row:last-child::after{display:none}
+  .land-row .art{width:40px;height:40px;border-radius:4px}
+  .land-row .txt{flex:1;min-width:0}
+  .land-row .ttl{font-size:13.5px;font-weight:500}
+  .land-row .sub{font-size:11.5px;color:#6E6E73;margin-top:2px}
+  .land-row .dur{font-size:11px;color:#9AA0A6;margin-left:auto;font-variant-numeric:tabular-nums}
+  .land-row.playing{background:#EBF3FB}
+  .land-row.playing::after{background:transparent}
+  .land-row.playing .ttl{color:#0066CC}
+  .land-empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#fff;
+    color:#6E6E73;font-size:13px;padding:16px;text-align:center}
+  .land-right{width:40%;min-width:0;display:flex;flex-direction:column;background:#10151D;color:#F2F2F7}
+  .land-stage{position:relative;flex:0 0 auto;aspect-ratio:16/9;background:#000;overflow:hidden}
+  .land-stage .stage-img{position:absolute;inset:0}
+  .land-stage .center-play{width:44px;height:44px}
+  .land-stage .land-mini{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;
+    padding:4px 8px;background:linear-gradient(0deg,rgba(0,0,0,.78),transparent)}
+  .land-stage .land-mini .tm{font-size:10px;color:#fff;flex:0 0 34px}
+  .land-stage .land-mini .ib{width:28px;height:28px}
+  .land-stage input[type=range]{flex:1;min-width:0;height:14px;-webkit-appearance:none;appearance:none;
+    background:transparent;cursor:pointer}
+  .land-stage input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:rgba(255,255,255,.3)}
+  .land-stage input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:8px;
+    border-radius:50%;background:#fff;margin-top:-2.5px}
+  .land-cover{width:128px;height:128px;border-radius:6px;margin:8px 16px 0;position:relative;overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+  .land-cover::after{content:"";position:absolute;inset:0;border-radius:inherit;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .land-cover .mono{display:none}
+  .land-meta{padding:10px 16px 0;min-width:0}
+  .land-now{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .land-sub{font-size:12px;color:rgba(242,242,247,.55);margin-top:4px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .land-state{font-size:11px;color:rgba(242,242,247,.45);margin-top:8px;min-height:16px}
+  /* 进度条与播放键是一组，一起沉到底部；中间的留白放在元信息与进度条之间，
+     避免出现「进度条在上、按键孤零零贴底」的断裂感 */
+  .land-seekrow{display:flex;align-items:center;gap:10px;padding:0 16px;margin-top:auto}
+  .land-seekrow .tm{font-size:11px;color:rgba(242,242,247,.5);font-variant-numeric:tabular-nums}
+  .land-seekrow input{flex:1;min-width:0;height:24px;-webkit-appearance:none;appearance:none;
+    background:none;cursor:pointer}
+  .land-seekrow input::-webkit-slider-runnable-track{height:3px;border-radius:2px;
+    background:linear-gradient(90deg,#F2F2F7 var(--p,0%),rgba(242,242,247,.24) var(--p,0%))}
+  .land-seekrow input::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;
+    border-radius:50%;background:#fff;margin-top:-3.5px}
+  .land-ctrl{display:flex;align-items:center;gap:8px;padding:0 16px 14px;margin-top:12px}
+  .land-ctrl button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#F2F2F7;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .land-ctrl button:hover{background:rgba(255,255,255,.08)}
+  .land-ctrl button.play{width:52px;height:52px;background:#0066CC;
+    box-shadow:0 6px 16px rgba(0,102,204,.4)}
+  .land-ctrl .spacer{flex:1}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .screen button:focus-visible,.screen input:focus-visible{outline:2px solid #0066CC;outline-offset:2px}
+  /* 大字体预览：真按 1.3× 放大关键文本（系统中可设到 1.5，这里取 1.3 作为
+     「不裁切就能撑住」的上限，行高 64dp 不变），用来验证放大后不重叠、不截断 */
+  body.font-large .appbar h2{font-size:26px}
+  body.font-large .appbar__meta{font-size:15px}
+  body.font-large .ptab{font-size:18px}
+  body.font-large .m-row .ttl{font-size:19.5px}
+  body.font-large .m-row .sub{font-size:16px}
+  body.font-large .m-row .dur{font-size:15.5px}
+  body.font-large .mini .ttl{font-size:18px}
+  body.font-large .mini .tm{font-size:15px}
+  body.font-large .mpage__title{font-size:28px}
+  body.font-large .mpage__artist{font-size:17px}
+  body.font-large .vcard .t{font-size:17.5px}
+  body.font-large .vcard .s{font-size:15px}
+  body.font-large .vtop .title{font-size:17px}
+  body.font-large .land-now{font-size:22px}
+  body.font-large .land-row .ttl{font-size:17.5px}
+  body.font-large .land-row .sub{font-size:15px}
+  body.narrow .screen--phone{width:320px}
+  body.narrow .vtransport .ib:not(.play){width:32px;height:32px}
+  body.narrow .land-ctrl button{width:40px;height:40px}
+
+  /* 7 张卡片：4 列排成 4+3，比 3+3+1 少一个空洞 */
+  .state-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:14px}
+  .state-card{border:1px solid var(--shell-border);background:var(--shell-surface);border-radius:12px;
+    padding:12px;cursor:pointer;color:var(--shell-text);text-align:left}
+  .state-card:hover{border-color:var(--shell-accent);transform:translateY(-1px)}
+  .state-card__label{font-weight:700;font-size:14px;display:block;margin-bottom:8px}
+  .state-card__desc{display:block;font-size:11px;color:var(--shell-muted);line-height:1.6;margin-top:8px}
+  .mock{display:block;height:150px;border-radius:6px;overflow:hidden;background:#10151D;color:#F2F2F7;padding:10px;
+    position:relative;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+  .mock .scr{font-size:9px;color:rgba(242,242,247,.48);letter-spacing:.3px}
+  .mock .ttl{font-size:14px;font-weight:600;margin:10px 0 12px}
+  .mock .line{height:3px;border-radius:2px;background:rgba(242,242,247,.16);margin:8px 0}
+  .mock .line.f{background:linear-gradient(90deg,#0066CC 0 46%,rgba(242,242,247,.16) 46% 100%)}
+  .mock .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:12px;font-size:11px;background:rgba(0,0,0,.55)}
+  .mock .msg.bad{color:#ff6b6b}
+  .mock .bar{position:absolute;bottom:12px;left:12px;right:12px;display:flex;gap:8px;align-items:center}
+  .mock .bar i{height:8px;flex:1;border:0;border-radius:4px;background:rgba(242,242,247,.12)}
+  .mock .bar i.play{background:#0066CC;border:0;flex:0 0 34px;height:14px}
+
+  .spec{background:var(--shell-surface);border:1px solid var(--shell-border);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+  .spec h2{font-size:16px;margin:0 0 4px}
+  .spec p{margin:0 0 12px;color:var(--shell-muted);font-size:12px}
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--shell-border);vertical-align:top}
+  th{color:var(--shell-muted);font-weight:600;background:var(--shell-bg);white-space:nowrap}
+  td code{color:var(--shell-accent);font-size:11px}
+  .warn{background:#fff6e5;color:#8a5b00;border-radius:4px;padding:1px 6px;font-size:11px}
+  .ok{background:#e6f6ee;color:#1f7a4d;border-radius:4px;padding:1px 6px;font-size:11px}
+  pre{margin:10px 0 0;padding:12px 14px;border-radius:8px;background:var(--shell-bg);
+    border:1px solid var(--shell-border);font-size:11px;line-height:1.6;overflow-x:auto}
+  #toastHost{position:fixed;right:16px;bottom:16px;z-index:80;display:grid;gap:8px}
+  .toast{max-width:330px;padding:10px 14px;border-radius:8px;font-size:13px;background:var(--shell-surface);
+    color:var(--shell-text);border:1px solid var(--shell-border);border-left:4px solid var(--shell-accent);
+    box-shadow:0 6px 20px rgba(16,24,40,.18)}
+  .toast[data-kind="error"]{border-left-color:#c62828}
+  .toast[data-kind="success"]{border-left-color:#1f8a5b}
+  @media(max-width:720px){.shell{padding:14px 10px 40px}.board{padding:10px;justify-content:flex-start}.topbar h1{font-size:18px}}
+</style>
+
+<!-- @contract:manifest 起 -->
+<script type="application/json" id="prototype-manifest">
+{
+  "contract": "html-prototype/1.0",
+  "meta": {
+    "name": "PlayerLite 播放器形态高保真原型",
+    "purpose": "按 MusicLite / VideoLite 真实播放器形态与 UI/UX 调研重设计：收敛控制层级、补 ±10s 与时间戳、完善状态反馈、适配窄屏与大字体、强化无障碍，并标注与当前实现的差距及 API 19 落地方式",
+    "device": "mobile-portrait+landscape",
+    "theme": "toggle-workspace-only",
+    "data": "demo-only",
+    "simplifications": [
+      "媒体为内置演示数据，不读取真实 MediaStore，也不调用真实播放器",
+      "封面与视频画面用纯色拼贴几何图形占位（无渐变、无模糊），真实应用为 ID3 封面或 TextureView 首帧",
+      "主题切换只作用于工作台；应用内音乐与视频共用一套深色浏览层（#10151D），配色与分栏以 player-lite-landscape-v2.html 为准",
+      "本原型展示目标播放器形态；当前 PlayerLite 实现为列表加底部面板的简化版，差距见交付对照"
+    ]
+  },
+  "views": [
+    {"id":"music","label":"音乐浏览","purpose":"歌曲列表、主 tab、常驻迷你播放条，点迷你条进入全屏播放页","entry":"初始视图","states":["ready","playing","empty","denied"]},
+    {"id":"music-player","label":"音乐播放页","purpose":"深色舞台、大封面、歌名歌手、发光进度条与传输控制的全屏播放页；视觉区可切到歌词，技术信息行点开歌曲信息","entry":"nav:music-player","states":["playing","paused","error","preparing","lyrics","lyrics-empty","lyrics-needs-access"]},
+    {"id":"video","label":"视频浏览与预览","purpose":"视频卡片列表与 16:9 内联播放器，画面上悬浮控制层，点击显隐、双击快进","entry":"nav:video","states":["ready","playing","paused","buffering","error"]},
+    {"id":"landscape","label":"横屏浏览","purpose":"36:64 分栏：左侧音乐/视频列表、tab、刷新与扫描状态，右侧播放面板与视频舞台，共用同一播放状态；横屏不显示迷你条","entry":"nav:landscape","states":["ready","playing","empty","denied","scanning","video"]},
+    {"id":"video-fullscreen","label":"视频全屏","purpose":"横屏铺满画面与完整悬浮控制层，含倍速、画面比例、全屏退出","entry":"nav:video-fullscreen","states":["playing","paused","controls-hidden","buffering"]},
+    {"id":"states","label":"状态集","purpose":"集中呈现缓冲、失败、结束、焦点丢失、空库、无权限与扫描中七态并可直接载入","entry":"nav:states","states":["buffering","error","ended","focus","empty","denied","scanning"]},
+    {"id":"handoff","label":"交付对照","purpose":"参考项目形态、当前实现差距、API 19 落地方式、颜色与状态矩阵","entry":"nav:handoff","states":["reference"]}
+  ],
+  "actions": [
+    {"id":"nav:music","kind":"navigate","label":"音乐浏览","trigger":"[data-nav='music']","to":"music","does":"showView('music') 切换视图并更新 aria-current","feedback":"显示歌曲列表与底部迷你播放条"},
+    {"id":"nav:music-player","kind":"navigate","label":"音乐播放页","trigger":"[data-nav='music-player']","to":"music-player","does":"showView('music-player') 切换视图并更新 aria-current","feedback":"显示深色舞台全屏播放页，封面与进度沿用当前状态"},
+    {"id":"nav:video","kind":"navigate","label":"视频浏览","trigger":"[data-nav='video']","to":"video","does":"showView('video') 切换视图并更新 aria-current","feedback":"显示视频卡片列表与 16:9 内联播放器"},
+    {"id":"nav:landscape","kind":"navigate","label":"横屏浏览","trigger":"[data-nav='landscape']","to":"landscape","does":"showView('landscape') 切换视图并更新 aria-current","feedback":"显示 36:64 分栏横屏主界面，左侧列表与右侧播放面板"},
+    {"id":"nav:video-fullscreen","kind":"navigate","label":"视频全屏","trigger":"[data-nav='video-fullscreen']","to":"video-fullscreen","does":"showView('video-fullscreen') 切换视图并更新 aria-current","feedback":"显示横屏铺满画面与完整悬浮控制层"},
+    {"id":"nav:states","kind":"navigate","label":"状态集","trigger":"[data-nav='states']","to":"states","does":"showView('states') 切换视图并更新 aria-current","feedback":"显示五种状态缩略卡片"},
+    {"id":"nav:handoff","kind":"navigate","label":"交付对照","trigger":"[data-nav='handoff']","to":"handoff","does":"showView('handoff') 切换视图并更新 aria-current","feedback":"显示形态对照与落地清单"},
+    {"id":"toggle-theme","kind":"theme","label":"工作台主题","trigger":"[data-action='toggle-theme']","to":null,"does":"翻转 html[data-theme] 与 state.theme，只改工作台变量","feedback":"工作台切换深浅，播放器恒暗部分保持不变"},
+    {"id":"toggle-annotations","kind":"mutate","label":"尺寸标注","trigger":"[data-action='toggle-annotations']","to":null,"does":"翻转 body.is-annotated 与 state.annotated，控制标注显隐","feedback":"界面出现或消失 app bar 56dp、主 tab 48dp、行高 64dp、封面 268dp、主键 60dp 等标注"},
+    {"id":"open-player","kind":"navigate","label":"进入播放页","trigger":"[data-action='open-player']","to":"music-player","does":"调用 showView('music-player') 并沿用当前曲目状态","feedback":"从迷你条或列表跳到全屏音乐播放页"},
+    {"id":"back-to-music","kind":"navigate","label":"返回列表","trigger":"[data-action='back-to-music']","to":"music","does":"调用 showView('music') 返回音乐浏览","feedback":"从播放页回到列表，进度与播放状态保持"},
+    {"id":"play-item","kind":"mutate","label":"点播媒体","trigger":"[data-action='play-item']","to":null,"does":"两个列表动态生成，按 data-index 与 data-kind 写入当前曲目、时长、进度并置为播放","feedback":"点播条目后对应播放器显示标题、时长与播放中状态"},
+    {"id":"play-pause","kind":"mutate","label":"播放或暂停","trigger":"[data-action='play-pause']","to":null,"does":"翻转 state.playing 并重绘所有播放器","feedback":"图标在播放与暂停间切换，暂停态视频显示中央播放键"},
+    {"id":"prev","kind":"mutate","label":"上一条","trigger":"[data-action='prev']","to":null,"does":"当前曲目索引减一，越界回绕，进度归零并重绘","feedback":"标题、封面与时长同步切换到上一条"},
+    {"id":"next","kind":"mutate","label":"下一条","trigger":"[data-action='next']","to":null,"does":"当前曲目索引加一，越界回绕，进度归零并重绘","feedback":"标题、封面与时长同步切换到下一条"},
+    {"id":"seek","kind":"mutate","label":"拖动进度","trigger":"[data-action='seek']","to":null,"does":"读取 range 的 value 写入 state.position 并刷新所有时间文字","feedback":"当前时间在音乐页与视频页同步即时变化"},
+    {"id":"toggle-controls","kind":"mutate","label":"显隐控制层","trigger":"[data-action='toggle-controls']","to":null,"does":"翻转 state.controlsHidden 并切换 .hidden-ctl 类","feedback":"点击视频画面后顶部与底部控制层淡入淡出"},
+    {"id":"switch-kind","kind":"mutate","label":"切换音乐 / 视频 tab","trigger":"[data-action='switch-kind']","to":null,"does":"按 data-kind 写入 state.kind，重绘三个视图的主 tab 高亮；非横屏时切到对应视图，横屏时留在分栏内只换列表","feedback":"tab 指示条与文字色同步，当前媒体与播放进度保留"},
+    {"id":"land-play","kind":"mutate","label":"横屏点播","trigger":"[data-action='land-play']","to":null,"does":"按 data-kind 与 data-index 写入当前媒体、时长与进度并置播放，不切换视图","feedback":"右侧面板标题、时间与当前行高亮同步更新"},
+    {"id":"land-refresh","kind":"mutate","label":"横屏重新扫描","trigger":"[data-action='land-refresh']","to":null,"does":"把 state.scan 置为 scanning，短时后恢复 done 并重绘","feedback":"扫描状态文字显示正在扫描本地媒体…后回到已扫描项数"},
+    {"id":"go-fullscreen","kind":"navigate","label":"进入全屏","trigger":"[data-action='go-fullscreen']","to":"video-fullscreen","does":"showView('video-fullscreen') 并保留视频进度与播放状态","feedback":"切到横屏铺满画面，控制层按钮尺寸变大"},
+    {"id":"exit-fullscreen","kind":"navigate","label":"退出全屏","trigger":"[data-action='exit-fullscreen']","to":"video","does":"showView('video') 返回竖屏内联播放器","feedback":"回到 16:9 预览，播放不中断"},
+    {"id":"cycle-speed","kind":"mutate","label":"切换倍速","trigger":"[data-action='cycle-speed']","to":null,"does":"按 0.5 至 2.0 的档位循环 state.speed 并更新菜单文字","feedback":"倍速文字在 0.5x 到 2.0x 间循环"},
+    {"id":"skip-back","kind":"mutate","label":"后退 10 秒","trigger":"[data-action='skip-back']","to":null,"does":"进度减 10 秒并钳制到 0，显示 -00:10 气泡","feedback":"所有视图的时间与进度同步回退"},
+    {"id":"skip-forward","kind":"mutate","label":"前进 10 秒","trigger":"[data-action='skip-forward']","to":null,"does":"进度加 10 秒并钳制到时长，显示 +00:10 气泡","feedback":"所有视图的时间与进度同步前进"},
+    {"id":"toggle-more","kind":"mutate","label":"更多设置","trigger":"[data-action='toggle-more']","to":null,"does":"翻转 state.moreOpen 并同步两处菜单与 aria-expanded","feedback":"倍速/画面等次要控制从菜单展开或收起"},
+    {"id":"car-key-next","kind":"mutate","label":"车机键：下一项","trigger":"[data-action='car-key-next']","to":null,"does":"模拟 MEDIA_NEXT：按 state.kind 取音乐/视频队列，索引加一、进度归零并重绘；键盘 → 与顶栏「下一项」按钮共用此动作（真机走 CarMediaKeys → PlaybackController.playNext）","feedback":"标题、封面、时长切到下一首/下一集，歌词同步换内容，并弹出车机键提示"},
+    {"id":"car-key-prev","kind":"mutate","label":"车机键：上一项","trigger":"[data-action='car-key-prev']","to":null,"does":"模拟 MEDIA_PREVIOUS，索引减一越界回绕；键盘 ← 与顶栏「上一项」按钮共用此动作（真机走 playPrev）","feedback":"标题、封面、时长切到上一首/上一集，并弹出车机键提示"},
+    {"id":"car-key-play-pause","kind":"mutate","label":"车机键：播放 / 暂停","trigger":"[data-action='car-key-play-pause']","to":null,"does":"模拟 MEDIA_PLAY_PAUSE 翻转 state.playing；键盘 Space 与顶栏「播放 / 暂停」按钮共用此动作；Shift+←/→ 仍映射快退/快进 10 秒","feedback":"播放图标、状态文字与歌词滚动同步切换，并弹出车机键提示"},
+    {"id":"toggle-lyrics","kind":"mutate","label":"封面 / 歌词切换","trigger":"[data-action='toggle-lyrics']","to":null,"does":"翻转 state.lyrics，播放页 .mpage 加 show-lyrics，封面隐藏、歌词层显示；胶囊文案在「歌词 / 封面」间切换","feedback":"视觉区在封面与歌词间互斥切换，歌词高亮当前行并随进度滚动"},
+    {"id":"open-meta","kind":"mutate","label":"歌曲信息","trigger":"[data-action='open-meta']","to":null,"does":"翻转 state.metaOpen 打开浮层，列出解析到的标签字段与技术参数，空值不占行","feedback":"浮层摊开标题、艺术家、专辑、格式、码率、采样率、声道、歌词来源与文件路径"},
+    {"id":"lyrics-access","kind":"mutate","label":"去授权","trigger":"[data-action='lyrics-access']","to":null,"does":"模拟跳转系统「所有文件访问权限」设置页（API 30+）","feedback":"提示将打开授权设置"},
+    {"id":"cycle-aspect","kind":"mutate","label":"画面比例","trigger":"[data-action='cycle-aspect']","to":null,"does":"在 16:9 与 4:3 间切换 state.aspect","feedback":"菜单文字与提示同步"},
+    {"id":"toggle-fontscale","kind":"mutate","label":"大字体预览","trigger":"[data-action='toggle-fontscale']","to":null,"does":"切换 body.font-large，关键文本按 1.3× 呈现（行高 64dp 不变）","feedback":"验证文本放大后控件不重叠"},
+    {"id":"toggle-narrow","kind":"mutate","label":"窄屏预览","trigger":"[data-action='toggle-narrow']","to":null,"does":"切换 body.narrow，把竖屏设备宽度改为 320dp","feedback":"验证窄屏下控制仍可达"},
+    {"id":"load-state","kind":"mutate","label":"载入状态","trigger":"[data-action='load-state']","to":null,"does":"由状态集动态生成，按 data-state-preset 写入 scan、playing、error 等字段，并回到来源视图（从横屏进入则留横屏）","feedback":"回到来源界面并完整呈现所选状态"},
+    {"id":"reset","kind":"reset","label":"重置演示","trigger":"[data-action='reset']","to":null,"does":"恢复演示媒体、两组进度、速度与控制层可见性并回到音乐浏览","feedback":"所有播放器回到初始态并弹出重置提示"}
+  ],
+  "state": {
+    "container":"state",
+    "fields":{"music":"object","video":"object","kind":"music|video","playing":"boolean","position":"number","duration":"number","error":"string","scan":"idle|scanning|done|empty|denied","controlsHidden":"boolean","speed":"string","view":"string","fromView":"string","theme":"light|dark","annotated":"boolean","statusNote":"string","moreOpen":"boolean","aspect":"16:9|4:3","lyrics":"boolean","metaOpen":"boolean","lyricsAccess":"boolean"},
+    "initial":{"kind":"music","playing":false,"position":0,"duration":214,"error":"","scan":"done","controlsHidden":false,"speed":"1.0x","view":"music","theme":"light","annotated":false,"statusNote":"","moreOpen":false,"aspect":"16:9","lyrics":false,"metaOpen":false,"lyricsAccess":false},
+    "resetBy":"reset"
+  },
+  "acceptance":[
+    "主题统一：音乐与视频 tab 共用一套深色浏览层（壳底 #0B0F16 / 表面 #10151D / 强调 #7FB2E5），切 tab 不整屏翻色；设置面板、空态、路径条与文件夹行同步跟随；播放页与视频画面同为 #10151D，靠层次与留白区分主次",
+    "音乐浏览页有常驻迷你播放条，点击进入全屏播放页且状态保持",
+    "全屏播放页有深色舞台、大封面、歌名歌手、发光进度条与 64dp 主播放键",
+    "播放页视觉区可在封面与歌词间互斥切换；歌词按时间轴高亮当前行并跟随进度滚动",
+    "技术信息行点开歌曲信息浮层：列出标签字段与格式、码率、采样率、声道，空值不占行",
+    "同级目录没有 .lrc 时显示「未找到歌词」提示；缺「所有文件访问」权限时改为给出授权入口",
+    "视频画面占满容器，控制层悬浮其上，点击画面可显隐，暂停时显示中央播放键",
+    "音乐 / 视频为同一浏览页的两项主 tab（app bar 下方、48dp 全宽、3dp 指示条），切换后媒体类型、当前项与播放进度保留，三处高亮同步",
+    "横屏浏览为 36:64 分栏，左侧列表与右侧播放面板共用同一播放状态，切 tab 与点播不跳视图；横屏不显示迷你条",
+    "视频全屏为横屏铺满，含倍速文字按钮与全屏退出，进度与竖屏一致",
+    "上一条下一条越界回绕，拖动进度时各视图时间同步",
+    "键盘可模拟车机物理键：Space 播放暂停、←/→ 上一项/下一项、Shift+←/→ 快退/快进 10 秒（真机经 MediaSession 与静态接收器）",
+    "状态集可载入空库、无权限、缓冲、失败、结束与音频焦点丢失七态，状态变化写入 live region",
+    "控制层播放中可淡出、暂停时常显；主栏为 -10s / 播放 / +10s，倍速与画面收进「更多」",
+    "拖动进度显示时间戳气泡，进度条触摸区 44dp，±10s 跳转可用；4dp 细轨上的 14dp 圆点在 0/50/100% 均完整可见且圆心对齐轨道端点（Android 4 的 Holo thumbOffset 需按实际 thumb 半径归位）",
+    "大字体 1.3× 与 320dp 窄屏预览下控件不重叠，图标按钮均有清晰无障碍标签",
+    "尺寸按 smallestWidth 四档（默认紧凑 / 360 / 400 / 600）取值，qualifier 是「≥」语义所以基准表放在 values-sw360dp；320px 小屏上顶栏 52dp、tab 44dp、行封面 44dp、进度圆点 12dp，360dp 基准为 56/48/48/14，600dp 为 64/56/56/18",
+    "交付对照明确标注各播放器形态相对当前实现的差距与 API 19 落地方式"
+  ]
+}
+</script>
+<!-- @contract:manifest 止 -->
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="topbar__title">
+      <h1>PlayerLite · 播放器形态高保真原型</h1>
+      <p>按 MusicLite / VideoLite 的真实播放器样式重做；「交付对照」说明与当前实现的差距及 4.4 落地方式</p>
+    </div>
+    <div class="tool-row">
+      <button class="tool" type="button" data-action="toggle-annotations" aria-pressed="false">尺寸标注</button>
+      <button class="tool" type="button" data-action="toggle-fontscale" aria-pressed="false" title="关键文本 1.3×，用于验证放大后不裁切">大字体</button>
+      <button class="tool" type="button" data-action="toggle-narrow" aria-pressed="false">窄屏 320dp</button>
+      <button class="tool" type="button" data-action="toggle-theme">工作台主题</button>
+      <button class="tool tool--primary" type="button" data-action="reset">重置演示</button>
+    </div>
+  </div>
+  <nav class="nav" aria-label="视图导航">
+    <button class="tool" type="button" data-nav="music" aria-current="page">音乐浏览</button>
+    <button class="tool" type="button" data-nav="music-player">音乐播放页</button>
+    <button class="tool" type="button" data-nav="video">视频预览</button>
+    <button class="tool" type="button" data-nav="landscape">横屏浏览</button>
+    <button class="tool" type="button" data-nav="video-fullscreen">视频全屏</button>
+    <small>状态与工具</small>
+    <button class="tool" type="button" data-nav="states">状态集</button>
+    <button class="tool" type="button" data-nav="handoff">交付对照</button>
+  </nav>
+  <div class="car-row" role="group" aria-label="车机键模拟">
+    <strong>车机键模拟</strong>
+    <button class="tool" type="button" data-action="car-key-prev" aria-label="模拟车机键上一项">上一项</button>
+    <button class="tool" type="button" data-action="car-key-play-pause" aria-label="模拟车机键播放或暂停">播放 / 暂停</button>
+    <button class="tool" type="button" data-action="car-key-next" aria-label="模拟车机键下一项">下一项</button>
+    <span>键盘 Space 播放暂停 · ←/→ 上一项/下一项 · Shift+←/→ 快退/快进 10 秒</span>
+  </div>
+
+  <!-- @contract:views 起 -->
+    <section class="view is-active" data-view="music" data-purpose="音乐列表与常驻迷你播放条" aria-label="音乐浏览">
+    <div class="stage-note"><span><b>视觉系统</b> 4dp 网格、单一强调色 #0066CC、封面统一 6dp 圆角 + 1dp 内描边</span><span>·</span><span>行高 64dp、迷你条 64dp；「音乐 / 视频」是 app bar 下方 48dp 主 tab</span><span>·</span><span><b>车机键演示</b> Space 播放暂停，←/→ 切上一项/下一项，Shift+←/→ 快退/快进</span></div>
+    <div class="board">
+      <div>
+        <div class="device"><div class="device__inner">
+          <div class="statusbar"><span>9:41</span><span class="statusbar__i">◔ ▮ <i class="battery"></i></span></div>
+          <div class="screen screen--phone">
+            <div class="music-page">
+              <div class="appbar"><h2>媒体库</h2><span class="grow"></span><span class="appbar__meta" data-bind="scanMetaM">8 首</span><span class="anno anno--r">app bar 56dp</span></div>
+              <div class="ptabs" role="tablist" aria-label="媒体类型">
+                <button class="ptab on" type="button" role="tab" aria-selected="true" data-action="switch-kind" data-kind="music" data-bind="kindMusic">音乐</button>
+                <button class="ptab" type="button" role="tab" aria-selected="false" data-action="switch-kind" data-kind="video" data-bind="kindVideo">视频</button>
+                <span class="anno">主 tab 48dp · 指示条 3dp</span>
+              </div>
+              <div class="m-list" data-bind="musicList"></div>
+              <div class="mini" data-action="open-player" role="button" tabindex="0" aria-label="打开全屏播放页">
+                <span class="anno">迷你条 64dp · 封面 44dp</span>
+                <div class="art" data-bind="miniCover"><i class="mot m1" data-bind="miniMot"></i></div>
+                <div class="grow"><div class="ttl ellip" data-bind="miniTitle">晨间练习曲</div><div class="tm" data-bind="miniTime">0:00 / 3:34</div></div>
+                <button class="ib" type="button" data-action="play-pause" aria-label="播放或暂停"><span data-bind="miniPlayIcon"></span></button>
+                <button class="ib" type="button" data-action="next" aria-label="下一曲"><svg width="22" height="22" viewBox="0 0 24 20" fill="currentColor"><g transform="translate(24 0) scale(-1 1)"><path d="M6 5.6V18.4"/><path d="M18.2 6.3L9.6 12l8.6 5.7z"/></g></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="navbar"><i class="back"></i><i class="home"></i><i class="rec"></i></div>
+        </div></div>
+        <div class="device-cap">竖屏 · 音乐浏览</div>
+      </div>
+    </div>
+    <p class="hint-line">演示数据；当前 PlayerLite 实现为列表 + 底部面板，本页展示产品级形态。</p>
+  </section>
+
+    <section class="view" data-view="music-player" data-purpose="音乐全屏播放页" aria-label="音乐播放页">
+    <div class="stage-note"><span><b>深色舞台</b> 背景 #10151D 取自 colors.xml 的 stage_bg；封面 268dp、歌名 22sp、主播放键 60dp</span><span>·</span><span>视觉区封面与歌词互斥；技术信息行点开歌曲信息</span></div>
+    <div class="board">
+      <div>
+        <div class="device"><div class="device__inner">
+          <div class="statusbar"><span>9:41</span><span class="statusbar__i">◔ ▮ <i class="battery"></i></span></div>
+          <div class="screen screen--phone">
+            <div class="mpage">
+              <div class="mpage__top">
+                <button class="icobtn dark" type="button" data-action="back-to-music" aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L7.5 12l7 6.5"/></svg></button>
+                <span class="t grow">正在播放</span>
+                <button class="icobtn dark" type="button" data-action="reset" aria-label="更多"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="1.15"/><circle cx="12" cy="12" r="1.15"/><circle cx="12" cy="18" r="1.15"/></svg></button>
+              </div>
+              <div class="mvisual">
+                <div class="cover-big" data-bind="mCover"><i class="mot m1" data-bind="mMot"></i><span class="anno">封面 268dp · r8dp</span></div>
+                <div class="lyrics-layer" data-bind="mLyricsLayer">
+                  <div class="lyrics-scroll" data-bind="mLyricsScroll"></div>
+                </div>
+                <div class="lyrics-empty" data-bind="mLyricsEmpty">
+                  <span class="t1" data-bind="mLyricsEmptyText">未找到歌词</span>
+                  <span class="t2" data-bind="mLyricsEmptyHint">把同名 .lrc 文件放在歌曲所在目录，就会自动加载</span>
+                  <button class="pill" type="button" data-action="lyrics-access" data-bind="mLyricsAccess">去授权</button>
+                </div>
+              </div>
+              <div class="mpage__meta">
+                <div class="mpage__title ellip" data-bind="mTitle">晨间练习曲</div>
+                <div class="mpage__artist"><span class="ellip" data-bind="mArtist">钢琴 · 本地音频</span><span class="mpage__state" data-bind="mPlayState"></span></div>
+                <div class="mtech-row">
+                  <button class="mtech" type="button" data-action="open-meta" data-bind="mTech">MP3 · 192 kbps · 44.1 kHz · 立体声</button>
+                  <button class="pill" type="button" data-action="toggle-lyrics" data-bind="mLyricsToggle">歌词</button>
+                </div>
+                <div class="mseek"><input type="range" min="0" max="100" value="0" data-action="seek" aria-label="播放进度" /></div>
+                <div class="times"><span data-bind="mCur">0:00</span><span data-bind="mDur">3:34</span></div>
+              </div>
+              <div class="mctrl">
+                <button class="icobtn" type="button" data-action="reset" aria-label="随机播放"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3.5H20V7.5"/><path d="M4 20L20 4"/><path d="M20 16.5V20H16.5"/><path d="M14.5 14.5L20 20"/><path d="M4 4l4.5 4.5"/></svg></button>
+                <button class="icobtn" type="button" data-action="prev" aria-label="上一曲"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5.6V18.4"/><path d="M18.2 6.3L9.6 12l8.6 5.7z"/></svg></button>
+                <button class="play-big" type="button" data-action="play-pause" aria-label="播放或暂停" data-bind="mPlay" style="position:relative"><span data-bind="mPlayIcon"></span><span class="anno">主键 60dp</span></button>
+                <button class="icobtn" type="button" data-action="next" aria-label="下一曲"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(24 0) scale(-1 1)"><path d="M6 5.6V18.4"/><path d="M18.2 6.3L9.6 12l8.6 5.7z"/></g></svg></button>
+                <button class="icobtn" type="button" data-action="reset" aria-label="循环"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17 2.5l3 3-3 3"/><path d="M4 12v-2a3.5 3.5 0 013.5-3.5H20"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12v2a3.5 3.5 0 01-3.5 3.5H4"/></svg></button>
+              </div>
+              <div class="mactions">
+                <button class="icobtn" type="button" data-action="reset" aria-label="收藏"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.2A4 4 0 0112 8a4 4 0 017 2.8C19 15.4 12 20 12 20z"/></svg></button>
+                <button class="icobtn" type="button" data-action="reset" aria-label="播放队列"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M4 12h11M4 17h7"/><path d="M18 13l3 2.2-3 2.2z" fill="currentColor" stroke="none"/></svg></button>
+                <button class="icobtn" type="button" data-action="reset" aria-label="更多"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="1.15"/><circle cx="12" cy="12" r="1.15"/><circle cx="12" cy="18" r="1.15"/></svg></button>
+              </div>
+              <div class="meta-overlay" data-bind="mMetaOverlay">
+                <div class="meta-card">
+                  <div class="meta-card__t">歌曲信息</div>
+                  <div class="meta-card__body" data-bind="mMetaBody"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="navbar"><i class="back"></i><i class="home"></i><i class="rec"></i></div>
+        </div></div>
+        <div class="device-cap">竖屏 · 音乐全屏播放页</div>
+      </div>
+    </div>
+  </section>
+
+    <section class="view" data-view="video" data-purpose="视频舞台与视频列表" aria-label="视频浏览与预览">
+    <div class="stage-note"><span><b>舞台在上、列表在下</b> 浏览层与音乐共用浅色主题，只有画面舞台是深色；同一个视频不会出现两次</span><span>·</span><span>控制层 -10s / 播放 / +10s / 全屏，倍速与画面进「更多」；播放 3 秒淡出、暂停常显</span></div>
+    <div class="board">
+      <div>
+        <div class="device"><div class="device__inner">
+          <div class="statusbar"><span>9:41</span><span class="statusbar__i">◔ ▮ <i class="battery"></i></span></div>
+          <div class="screen screen--phone">
+            <div class="vpage">
+              <div class="appbar"><h2>媒体库</h2><span class="grow"></span><span class="appbar__meta" data-bind="scanMetaV">5 个</span></div>
+              <div class="ptabs" role="tablist" aria-label="媒体类型">
+                <button class="ptab" type="button" role="tab" aria-selected="false" data-action="switch-kind" data-kind="music" data-bind="kindMusic">音乐</button>
+                <button class="ptab on" type="button" role="tab" aria-selected="true" data-action="switch-kind" data-kind="video" data-bind="kindVideo">视频</button>
+              </div>
+              <div class="vstage" data-bind="vPlayer">
+                <div class="vframe" data-bind="vFrame" data-action="toggle-controls" role="button" tabindex="0" aria-label="显示或隐藏控制层"></div>
+                <button class="center-play" type="button" data-action="play-pause" data-bind="vCenter" aria-label="播放或暂停" style="display:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6L18.2 12 8.6 18.4Z"/></svg></button>
+                <div class="vctl" data-bind="vCtl">
+                  <div class="scrim-top"></div><div class="scrim-bottom"></div>
+                  <div class="vtop">
+                    <span class="title ellip" data-bind="vTitle">海边散步</span>
+                    <button class="ib" type="button" data-action="toggle-more" aria-label="更多设置" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="1.15"/><circle cx="12" cy="12" r="1.15"/><circle cx="12" cy="18" r="1.15"/></svg></button>
+                  </div>
+                  <div class="vbottom">
+                    <div class="vtimes"><span data-bind="vCur">0:00</span><span data-bind="vDur">5:56</span></div>
+                    <input class="vseek" type="range" min="0" max="100" value="0" data-action="seek" aria-label="播放进度，左右方向键调整" />
+                    <div class="seek-bubble" data-bind="seekBubble" style="left:50%">0:00</div>
+                    <div class="vtransport">
+                      <button class="ib" type="button" data-action="skip-back" aria-label="后退 10 秒"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.8 6.8L5.4 12l6.4 5.2z"/><path d="M18.6 6.8L12.2 12l6.4 5.2z"/></svg></button>
+                      <button class="ib play" type="button" data-action="play-pause" data-bind="vPlay" aria-label="播放或暂停"></button>
+                      <button class="ib" type="button" data-action="skip-forward" aria-label="前进 10 秒"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 6.8l6.4 5.2-6.4 5.2z"/><path d="M5.4 6.8l6.4 5.2-6.4 5.2z"/></svg></button>
+                      <span class="spacer"></span>
+                      <button class="ib" type="button" data-action="go-fullscreen" aria-label="全屏"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V5H9"/><path d="M15 5H19V9"/><path d="M19 15V19H15"/><path d="M9 19H5V15"/></svg></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="more-menu" data-bind="moreMenu">
+                  <button type="button" data-action="cycle-speed">倍速 <span data-bind="speedText">1.0x</span></button>
+                  <button type="button" data-action="cycle-aspect" data-bind="aspectText">画面：16:9</button>
+                  <div class="note">API 19 无内嵌字幕轨；倍速需 API 23+</div>
+                </div>
+                <div class="vplay-badge" data-bind="vBadge" style="display:none"></div>
+                <div class="vmask" data-bind="vErr" style="display:none">
+                  <div class="vmask__t">播放失败</div>
+                  <div class="vmask__m">无法解码该文件，可尝试下一条</div>
+                  <div class="vmask__b">
+                    <button type="button" data-action="next">下一条</button>
+                    <button type="button" data-action="load-state" data-state-preset="buffering">重试</button>
+                  </div>
+                </div>
+              </div>
+              <div class="vlist" data-bind="videoList"></div>
+            </div>
+          </div>
+          <div class="navbar"><i class="back"></i><i class="home"></i><i class="rec"></i></div>
+        </div></div>
+        <div class="device-cap">竖屏 · 视频舞台 + 列表</div>
+      </div>
+    </div>
+  </section>
+
+    <section class="view" data-view="landscape" data-purpose="横屏 36:64 分栏浏览与播放面板" aria-label="横屏浏览">
+    <div class="stage-note"><span><b>横屏分栏</b> 左 36 右 64：左栏是音乐/视频共用的深色浏览层，右栏是播放面板与画面</span><span>·</span><span>切 tab 与点播不离开横屏，状态与竖屏共用；横屏不显示迷你条</span></div>
+    <div class="board">
+      <div>
+        <div class="device"><div class="device__inner">
+          <div class="statusbar"><span>9:41</span><span class="statusbar__i">◔ ▮ <i class="battery"></i></span></div>
+          <div class="screen screen--wide">
+            <div class="land-page">
+              <div class="land-left">
+                <div class="land-title">媒体库<span class="land-scan" data-bind="lScan">已扫描 7 项</span>
+                  <button class="land-refresh" type="button" data-action="land-refresh">刷新</button></div>
+                <div class="ptabs ptabs--land" role="tablist" aria-label="媒体类型">
+                  <button class="ptab on" type="button" role="tab" aria-selected="true" data-action="switch-kind" data-kind="music" data-bind="kindMusic">音乐</button>
+                  <button class="ptab" type="button" role="tab" aria-selected="false" data-action="switch-kind" data-kind="video" data-bind="kindVideo">视频</button>
+                </div>
+                <div class="land-list-wrap">
+                  <div class="land-list" data-bind="landList"></div>
+                  <div class="land-empty" data-bind="lEmpty" style="display:none"><span data-bind="lEmptyText">没有找到本地媒体</span></div>
+                </div>
+              </div>
+              <div class="land-right">
+                <div class="land-stage" data-bind="lStage" style="display:none">
+                  <div class="stage-img" data-bind="lFrame"></div>
+                  <button class="center-play" type="button" data-action="play-pause" data-bind="vCenter" aria-label="播放或暂停" style="display:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6L18.2 12 8.6 18.4Z"/></svg></button>
+                </div>
+                <div class="land-cover" data-bind="lCover"><i class="mot m1" data-bind="lMot"></i></div>
+                <div class="land-meta">
+                  <div class="land-now" data-bind="lTitle">晨间练习曲</div>
+                  <div class="land-sub" data-bind="lSub">钢琴 · 本地音频</div>
+                  <div class="land-state" data-bind="lState">播放中</div>
+                </div>
+                <div class="land-seekrow">
+                  <span class="tm" data-bind="lCur">0:00</span>
+                  <input type="range" min="0" max="100" value="0" data-action="seek" aria-label="横屏播放进度" />
+                  <span class="tm" data-bind="lDur">3:34</span>
+                </div>
+                <div class="land-ctrl">
+                  <button type="button" data-action="prev" aria-label="上一条"><svg width="22" height="22" viewBox="0 0 24 20" fill="currentColor"><path d="M6 5.6V18.4"/><path d="M18.2 6.3L9.6 12l8.6 5.7z"/></svg></button>
+                  <button class="play" type="button" data-action="play-pause" aria-label="播放或暂停"><span data-bind="lPlayIcon"></span></button>
+                  <button type="button" data-action="next" aria-label="下一条"><svg width="22" height="22" viewBox="0 0 24 20" fill="currentColor"><g transform="translate(24 0) scale(-1 1)"><path d="M6 5.6V18.4"/><path d="M18.2 6.3L9.6 12l8.6 5.7z"/></g></svg></button>
+                  <span class="spacer"></span>
+                  <button type="button" data-action="go-fullscreen" aria-label="全屏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V5H9"/><path d="M15 5H19V9"/><path d="M19 15V19H15"/><path d="M9 19H5V15"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="navbar"><i class="back"></i><i class="home"></i><i class="rec"></i></div>
+        </div></div>
+        <div class="device-cap">横屏 · 浏览与播放分栏（36:64）</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" data-view="video-fullscreen" data-purpose="横屏全屏播放器与完整悬浮控制层" aria-label="视频全屏">
+    <div class="stage-note"><span><b>UX 重设计</b> 铺满画面、宽屏按钮 40dp / 播放键 48dp、-10s / +10s；退出全屏图标常驻右下、自带暗底、不随控制层淡隐；倍速与画面收进「更多」；暂停时控制层不淡出</span></div>
+    <div class="board">
+      <div>
+        <div class="device"><div class="device__inner">
+          <div class="statusbar"><span>9:41</span><span class="statusbar__i">◔ ▮ <i class="battery"></i></span></div>
+          <div class="screen screen--wide">
+            <div class="vplayer" data-bind="fPlayer" style="flex:none;height:100%;border-radius:0;margin:0">
+              <div class="vframe" data-bind="vFrame" data-action="toggle-controls" role="button" tabindex="0"></div>
+              <button class="center-play" type="button" data-action="play-pause" data-bind="fCenter" aria-label="播放或暂停" style="display:none;width:72px;height:72px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6L18.2 12 8.6 18.4Z"/></svg></button>
+              <!-- 退出全屏常驻右下：不在 .vctl 内，控制层淡隐后仍可点 -->
+              <button class="ib big fs-exit" type="button" data-action="exit-fullscreen" aria-label="退出全屏"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5V9H5"/><path d="M15 5V9H19"/><path d="M19 15H15V19"/><path d="M5 15H9V19"/></svg></button>
+              <div class="vctl" data-bind="fCtl">
+                <div class="scrim-top" style="height:90px"></div><div class="scrim-bottom" style="height:120px"></div>
+                <div class="vtop" style="padding:8px 12px">
+                  <span class="title ellip" data-bind="fTitle">海边散步 · 1080p</span>
+                  <button class="ib big" type="button" data-action="toggle-more" aria-label="更多设置" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="6" r="1.15"/><circle cx="12" cy="12" r="1.15"/><circle cx="12" cy="18" r="1.15"/></svg></button>
+                </div>
+                <div class="vcapsule"><span>9:41</span> · <b data-bind="fCap">0%</b> · ▮ 68%</div>
+                <div class="vbottom" style="padding:0 24px 6px">
+                  <div class="vtimes"><span class="cur" data-bind="fCur">0:00</span><span class="tot" data-bind="fDur">5:56</span></div>
+                  <input class="vseek" type="range" min="0" max="100" value="0" data-action="seek" aria-label="播放进度，左右方向键调整" />
+                  <div class="seek-bubble" data-bind="seekBubble" style="left:50%">0:00</div>
+                  <div class="vtransport">
+                    <button class="ib" style="width:40px;height:40px" type="button" data-action="skip-back" aria-label="后退 10 秒"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M11.8 4.2L5.4 9.4l6.4 5.2z"/><path d="M18.6 4.2l-6.4 5.2 6.4 5.2z"/><text x="12" y="18" font-size="7" text-anchor="middle" fill="#fff">10</text></svg></button>
+                    <button class="ib play" style="width:48px;height:48px" type="button" data-action="play-pause" data-bind="fPlay" aria-label="播放或暂停"></button>
+                    <button class="ib" style="width:40px;height:40px" type="button" data-action="skip-forward" aria-label="前进 10 秒"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12.2 4.2l6.4 5.2-6.4 5.2z"/><path d="M5.4 4.2l6.4 5.2-6.4 5.2z"/><text x="12" y="18" font-size="7" text-anchor="middle" fill="#fff">10</text></svg></button>
+                  </div>
+                </div>
+                <div class="more-menu" data-bind="moreMenu">
+                  <button type="button" data-action="cycle-speed">倍速 <span data-bind="speedText">1.0x</span></button>
+                  <button type="button" data-action="cycle-aspect" data-bind="aspectText">画面：16:9</button>
+                  <div class="note">API 19 无内嵌字幕轨；倍速需 API 23+</div>
+                </div>
+              </div>
+              <div class="vplay-badge" data-bind="fBadge" style="display:none"></div>
+              <div class="vmask" data-bind="fErr" style="display:none">
+                <div class="vmask__t">播放失败</div>
+                <div class="vmask__m">无法解码该文件，可尝试下一条</div>
+                <div class="vmask__b">
+                  <button type="button" data-action="next">下一条</button>
+                  <button type="button" data-action="load-state" data-state-preset="buffering">重试</button>
+                </div>
+              </div>
+              <div class="vstrip"><span class="c">单击显隐控制</span><span class="c">双击 ±10s</span><span class="c">横滑快进</span></div>
+              <span class="anno anno--r">宽屏按钮 40dp / 播放键 48dp</span>
+            </div>
+          </div>
+          <div class="navbar"><i class="back"></i><i class="home"></i><i class="rec"></i></div>
+        </div></div>
+        <div class="device-cap">横屏 · 全屏播放器</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" data-view="states" data-purpose="播放器状态缩略与载入" aria-label="状态集">
+    <div class="stage-note"><span>播放器相关状态：缓冲、失败、空库、无权限；点击卡片跳到对应界面查看完整呈现</span></div>
+    <div class="board board--stack"><div class="state-grid" id="stateGallery"></div></div>
+  </section>
+
+  <section class="view" data-view="handoff" data-purpose="参考项目形态当前实现差距与落地清单" aria-label="交付对照">
+    <div class="spec">
+      <h2>一、界面形态与参考项目</h2>
+      <p>本原型按两个参考项目的真实播放器样式重做，而非沿用 PlayerLite 当前的工程化列表界面。</p>
+      <div class="tw"><table>
+        <thead><tr><th>原型视图</th><th>参考项目</th><th>关键形态</th><th>当前 PlayerLite</th></tr></thead>
+        <tbody>
+          <tr><td>音乐浏览</td><td>MusicLite 搜索页</td><td>64dp 歌曲行、48dp 封面、64dp 扁平迷你条（顶部 1dp 分隔，无浮动圆角）</td><td><span class="warn">仅列表 + 底部播放面板，无迷你条形态</span></td></tr>
+          <tr><td>竖屏音乐/视频切换</td><td>PlayerLite 现有 btnAudio / btnVideo</td><td>app bar 下方 48dp 全宽主 tab，两项均分、3dp 指示条；与横屏同一组件，三处高亮同步</td><td><span class="ok">已有 btnAudio / btnVideo，可直接复用</span></td></tr>
+          <tr><td>音乐播放页</td><td>MusicLite PlayerActivity</td><td>深色舞台 #10151D（即 stage_bg）、封面 268dp、22sp 歌名、60dp 主播放键、4dp 进度轨道</td><td><span class="warn">无独立播放页</span></td></tr>
+          <tr><td>视频预览</td><td>VideoLite 预览播放器</td><td>16:9 画面、上下渐变 scrim、悬浮控制、进度条已播蓝色 #0066CC</td><td><span class="warn">180dp 深色方块 + 面板下方普通按钮</span></td></tr>
+          <tr><td>横屏浏览</td><td>PlayerLite layout-land</td><td>36:64 分栏：左 16sp 标题 + 48dp 主 tab + 56dp 行，右播放面板（封面/舞台 + 标题 + 进度 + 三键）</td><td><span class="ok">已有 layout-land 分栏；可在此基础上叠加悬浮控制</span></td></tr>
+          <tr><td>视频全屏</td><td>VideoLite 全屏态</td><td>横屏铺满、40dp 按钮、倍速/画面文字按钮、状态胶囊、单击显隐</td><td><span class="warn">无全屏模式</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="spec">
+      <h2>二、落地差距与 API 19 实现方式</h2>
+      <p>下列各项可在 Android 4.4（API 19）上用纯 Framework 实现，不引入 AndroidX 或新 API。</p>
+      <div class="tw"><table>
+        <thead><tr><th>需新增</th><th>做法（API 19 可用）</th><th>复杂度</th></tr></thead>
+        <tbody>
+          <tr><td>音乐迷你播放条</td><td>列表与底部之间放 64dp <code>LinearLayout</code>，白底 + 顶部 1dp <code>@color/app_divider</code>，点击 startActivity 进播放页</td><td><span class="ok">低</span></td></tr>
+          <tr><td>音乐全屏播放页</td><td>新增 PlayerActivity + ConstraintLayout；封面取色可用 Palette 兼容库，进度用 SeekBar + layer-list</td><td><span class="ok">中</span></td></tr>
+          <tr><td>视频悬浮控制层</td><td>FrameLayout 包 SurfaceView + 两个渐变 drawable（顶部黑 0.7→透明、底部透明→黑 0.7）+ 控制 LinearLayout；单击切 visibility，双击用 GestureDetector（API 19 支持）</td><td><span class="ok">中</span></td></tr>
+          <tr><td>横屏分栏状态保持</td><td>现有 <code>layout-land/activity_main.xml</code> 已是左 3 右 2 + <code>player_panel</code>；旋转时沿用同一 PlaybackController，只重绑 Surface，不重新 prepare；新增形态同样共用状态</td><td><span class="ok">低</span></td></tr>
+          <tr><td>视频全屏</td><td>setRequestedOrientation(SCREEN_ORIENTATION_LANDSCAPE)，configChanges 含 orientation 避免重建；Surface 只重绑定不重新 prepare</td><td><span class="ok">中</span></td></tr>
+          <tr><td>倍速</td><td><span class="warn">MediaPlayer.setPlaybackRate 需 API 23</span>；收进「更多」并在 4.4 隐藏入口或标注受限</td><td><span class="warn">受限</span></td></tr>
+          <tr><td>控制层层级与 ±10s</td><td>主栏只留播放 / ±10s / 全屏；<code>PopupWindow</code> 承载倍速与画面；<code>Handler</code> 3 秒淡出、暂停常显；<code>GestureDetector</code> 双击 ±10s</td><td><span class="ok">中</span></td></tr>
+          <tr><td>进度时间戳与触摸区</td><td>SeekBar 外套 44dp <code>FrameLayout</code>，拖动时显示 TextView 气泡，<code>OnSeekBarChangeListener</code> 同步全部时间文字</td><td><span class="ok">低</span></td></tr>
+          <tr><td>封面与缩略图</td><td>音频封面：<code>MediaStore.Audio.Albums.ALBUM_ART</code> 或 <code>MediaMetadataRetriever.getEmbeddedPicture()</code>；视频首帧：<code>ThumbnailUtils.createVideoThumbnail(path, MINI_KIND)</code>（API 8+）。均在 <code>AppExecutor</code> 后台线程解码，<code>LruCache</code> 缓存，列表滚动不阻塞</td><td><span class="ok">中</span></td></tr>
+          <tr><td>反馈与无障碍</td><td>删除假导航；9 态独立文案 + 重试/下一条；<code>contentDescription</code>、<code>focusable</code>、sp 字号、<code>values-sw320dp</code>，状态文本供 TalkBack 朗读</td><td><span class="ok">低</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="spec">
+      <h2>三、颜色对照</h2>
+      <div class="tw"><table>
+        <thead><tr><th>用途</th><th>色值</th><th>PlayerLite 现有资源</th></tr></thead>
+        <tbody>
+          <tr><td>页面底色</td><td>#F5F6F8</td><td><code>@color/app_bg</code></td></tr>
+          <tr><td>主强调蓝</td><td>#0066CC</td><td><code>@color/app_accent</code>（与 VideoLite 一致）</td></tr>
+          <tr><td>播放页舞台</td><td>#10151D</td><td><code>@color/stage_bg</code>，已对齐，无需改</td></tr>
+          <tr><td>播放页主文字</td><td>#FFFFFF</td><td><code>@color/app_player_text</code> 现为 #F2F2F7</td></tr>
+          <tr><td>次级文字</td><td>#6E6E73 / #9AA0A6</td><td><code>@color/app_text_secondary</code>，三级用色值 60% 透明度</td></tr>
+          <tr><td>分隔线</td><td>rgba(0,0,0,.07)</td><td><code>@color/app_divider</code>（#E0E0E4）1dp</td></tr>
+          <tr><td>错误色</td><td>#C62828</td><td><code>@color/app_error</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="spec">
+      <h2>四、视觉系统（照抄即可）</h2>
+      <p>上一版的问题是三套语言并存：淡紫封面、蓝色 tab、青色收藏，加上常驻的教学标注，看起来像拼起来的。现在统一为一套。</p>
+      <div class="tw"><table>
+        <thead><tr><th>元素</th><th>字号 / 字重</th><th>颜色</th></tr></thead>
+        <tbody>
+          <tr><td>App bar 标题</td><td>20sp / 600</td><td>#1D1D1F</td></tr>
+          <tr><td>主 tab</td><td>14sp / 500（选中 600）</td><td>#6E6E73 / 选中 #0066CC</td></tr>
+          <tr><td>列表标题</td><td>15sp / 500</td><td>#1D1D1F（播放中 #0066CC）</td></tr>
+          <tr><td>列表副标题</td><td>12.5sp / 400</td><td>#6E6E73</td></tr>
+          <tr><td>时长 / 计数</td><td>12sp / 400，tabular-nums</td><td>#9AA0A6</td></tr>
+          <tr><td>播放页歌名</td><td>22sp / 600</td><td>#F2F2F7</td></tr>
+          <tr><td>播放页歌手 / 状态</td><td>13sp / 11sp</td><td>rgba(242,242,247,.62) / .45</td></tr>
+          <tr><td>时间码</td><td>11sp，tabular-nums</td><td>rgba(242,242,247,.45)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="tw"><table>
+        <thead><tr><th>规则</th><th>取值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>间距</td><td>4dp 网格：4 / 8 / 12 / 16 / 20 / 24</td><td>左右内边距 16dp；行高 64dp；分隔线左起 76dp 与文字对齐</td></tr>
+          <tr><td>圆角</td><td>封面 6dp、按钮全圆、卡片 10dp</td><td>封面内侧再叠 1dp rgba(0,0,0,.10) 描边，避免浅色封面糊在背景上</td></tr>
+          <tr><td>图标</td><td>24 网格；全套线性 1.8dp 描边、圆头圆角</td><td>16 枚统一线性（Icon System v2）；MORE 竖三点为实心例外、主播放键保留蓝色圆底白色图标；上一首/下一首、快退/快进各共用一份基准路径仅做水平镜像；刷新用尖角贴弧，播放中三竖条左矮中高右次</td></tr>
+          <tr><td>启动图标</td><td>24 网格；品牌蓝 #0066CC 圆角方块（22% 圆角）+ 白色媒体圈与播放三角</td><td>圆角外透明，纯几何无渐变；源文件 docs/icons/ic_launcher.svg，导出 48/72/96/144/192 五档 mipmap PNG</td></tr>
+          <tr><td>强调色</td><td>只用 #0066CC</td><td>主播放键、tab 指示条、已播进度、播放中标题；其余一律中性灰</td></tr>
+          <tr><td>封面</td><td>有 ID3 封面用真图；无图用「纯色底 + 两个纯色图形」8 变体</td><td>禁止渐变与模糊：柔焦大色块在任何尺寸下都会被读成「图片没加载出来」。图形按曲目序号取模，40dp 缩略图与 268dp 大封面同一套</td></tr>
+          <tr><td>宽幅画面（16:9）</td><td>同一封面数据改写为「天空 + 地平线」</td><td>主图形留作主体，底部叠 38% 暗带；小强调标在宽幅里隐藏，否则会正好压在进度条后面</td></tr>
+          <tr><td>当前曲目</td><td>播放中：底色 #EBF3FB + 标题 #0066CC + 三条动态条；已选未播：标题 #0066CC + 封面 1.5dp 描边</td><td>「暂停」也是当前曲目，必须与普通行区分，否则列表和迷你条各说各话</td></tr>
+          <tr><td>迷你条</td><td>顶边 2dp 进度线，宽度＝已播比例</td><td>不打开播放页也能判断播到哪，省一次跳转</td></tr>
+          <tr><td>大字体</td><td>关键文本 1.3×，行高 64dp 不变</td><td>系统中可设到 1.5，1.3 是「不裁切就能撑住」的上限；放大后控件不重叠、不截断</td></tr>
+          <tr><td>标注</td><td>只在「尺寸标注」开关打开时显示</td><td>教学 chips、状态胶囊一律不进默认界面</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="spec">
+      <h2>五、状态矩阵</h2>
+      <div class="tw"><table>
+        <thead><tr><th>状态</th><th>视觉反馈</th><th>控制</th></tr></thead>
+        <tbody>
+          <tr><td>准备中 / 缓冲</td><td>画面中央旋转弧 + 文案，遮罩黑 30%</td><td>进度可拖，播放键保持</td></tr>
+          <tr><td>播放中</td><td>播放键显示暂停图标，控制层 5 秒后自动隐藏</td><td>全部可用</td></tr>
+          <tr><td>已暂停</td><td>中央显示大播放键，视频画面保留末帧</td><td>全部可用</td></tr>
+          <tr><td>播放失败</td><td>黑色遮罩 70% + 错误文案 + 重试/下一条</td><td>下一条可恢复</td></tr>
+          <tr><td>空库 / 无权限</td><td>列表区空态文案 + 引导按钮</td><td>播放器隐藏</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code>// 控制层显隐（GestureDetector，API 19 可用）
+onSingleTapUp -&gt; toggle(controlsView.getVisibility());
+onDoubleTap   -&gt; seek(getCurrentPosition() + (e.getX() &lt; w/2 ? -10000 : 10000));
+// 进度已播色：layer-list 中 clip drawable 的 android:drawable = #0066CC</code></pre>
+    </div>
+  </section>
+  <!-- @contract:views 止 -->
+</div>
+<div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="toastHost" aria-live="polite"></div>
+
+<script>
+(function(){
+  // 每首/每个视频一组纯色配色：b 底、f 图形、a 强调。
+  // 不用渐变与模糊——柔焦大色块在任何尺寸下都会被读成「图片没加载出来」。
+  // ly 为 LRC 时间轴（秒, 文本）；tech 为解析出的技术信息行；meta 为标签字段。
+  var songs=[
+    {t:"晨间练习曲",s:"林可 · 清晨练习曲",d:214,b:"#E8B79B",f:"#8C3B22",a:"#F6E3D6",
+     tech:"MP3 · 192 kbps · 44.1 kHz · 立体声",
+     meta:{标题:"晨间练习曲",艺术家:"林可",专辑:"清晨练习曲",专辑艺术家:"林可",年份:"2024",流派:"轻音乐",
+       作曲:"林可",音轨:"2 / 11",碟片:"1 / 1",注释:"录音于清晨，未经母带处理",格式:"MP3",码率:"192 kbps",
+       采样率:"44100 Hz",声道:"立体声",位深:"—",时长:"3:34",歌词来源:"同级目录 01 - 晨间练习曲.lrc",
+       文件路径:"/storage/emulated/0/Music/晨间练习曲/01 - 晨间练习曲.mp3"},
+     ly:[[0,"窗外的雨停了"],[8,"光落在没有收起的乐谱上"],[17,"我把昨天折成纸船"],[27,"放进抽屉最深的角落"],
+         [38,"今天从第一个音开始"],[50,"指尖还没有记住昨天"],[63,"琴键落下就跟着走"],[78,"不必想下一句是什么"]]},
+    {t:"城市漫游",s:"街角乐团 · 城市漫游",d:263,b:"#1F3A57",f:"#9FC3E0",a:"#EAF3FB",
+     tech:"FLAC · 940 kbps · 44.1 kHz · 立体声",
+     meta:{标题:"城市漫游",艺术家:"街角乐团",专辑:"城市漫游",专辑艺术家:"街角乐团",年份:"2023",流派:"流行",
+       作曲:"周迟",音轨:"1 / 10",碟片:"1 / 1",注释:"",格式:"FLAC",码率:"940 kbps",采样率:"44100 Hz",
+       声道:"立体声",位深:"16 bit",时长:"4:23",歌词来源:"同级目录 城市漫游.lrc",
+       文件路径:"/storage/emulated/0/Music/街角乐团/城市漫游.flac"},
+     ly:[[0,"沿着斑马线走过午后"],[12,"影子被踩得很短"],[26,"便利店的风铃响了一声"],[40,"谁在楼上练习钢琴"],
+         [55,"我沿着河岸一直走"],[72,"把没说的话放进风里"],[88,"路灯一盏一盏亮起来"],[104,"城市替我说晚安"]]},
+    {t:"夜间电台",s:"陈默 · 夜航 FM",d:182,b:"#3A2340",f:"#C9A0CE",a:"#F2E2F4",
+     tech:"M4A · 256 kbps · 44.1 kHz · 立体声",
+     meta:{标题:"夜间电台",艺术家:"陈默",专辑:"夜航 FM",专辑艺术家:"陈默",年份:"2022",流派:"民谣",
+       作曲:"陈默",音轨:"5 / 9",碟片:"1 / 1",注释:"",格式:"M4A",码率:"256 kbps",采样率:"44100 Hz",
+       声道:"立体声",位深:"—",时长:"3:02",歌词来源:"内嵌歌词（USLT 帧）",
+       文件路径:"/storage/emulated/0/Music/陈默/夜航 FM.m4a"},
+     ly:[[0,"如果此刻有人在听"],[14,"请替我把灯留一盏"],[31,"这座城市睡得很浅"],[48,"只有收音机还醒着"],
+         [66,"夜航的频率里"],[82,"全是没说完的话"],[98,"直到天亮"]]},
+    {t:"雨声白噪音",s:"环境 · 本地音频",d:601,b:"#2B4238",f:"#A9C7B4",a:"#E3EFE6",
+     tech:"MP3 · 128 kbps · 44.1 kHz · 单声道",
+     meta:{标题:"雨声白噪音",艺术家:"—",专辑:"—",专辑艺术家:"—",年份:"—",流派:"环境",
+       作曲:"—",音轨:"—",碟片:"—",注释:"",格式:"MP3",码率:"128 kbps",采样率:"44100 Hz",
+       声道:"单声道",位深:"—",时长:"10:01",歌词来源:"无（同级目录未找到 .lrc）",
+       文件路径:"/storage/emulated/0/Music/环境/雨声白噪音.mp3"},ly:[]},
+    {t:"午后咖啡",s:"爵士 · 本地音频",d:245,b:"#E3BE7E",f:"#6A4315",a:"#FBF0D9"},
+    {t:"旧磁带",s:"民谣 · 本地音频",d:198,b:"#3C4650",f:"#B9C6D2",a:"#EDF1F5"},
+    {t:"海边独白",s:"钢琴 · 本地音频",d:232,b:"#DDA69D",f:"#7A2F26",a:"#F8E4E0"},
+    {t:"深夜书房",s:"环境 · 本地音频",d:318,b:"#1E3F3E",f:"#8FBDB6",a:"#E0F0ED"}
+  ];
+  var videos=[
+    {t:"海边散步",s:"1080p · 本地视频",d:356,b:"#1B3D4E",f:"#8FB6C9",a:"#E6F1F6"},
+    {t:"露营记录",s:"720p · 本地视频",d:428,b:"#2B3A22",f:"#B4C48F",a:"#EDF3DF"},
+    {t:"城市延时",s:"4K · 本地视频",d:96,b:"#241F3B",f:"#9A8ACB",a:"#E9E3F8"},
+    {t:"地铁窗口",s:"1080p · 本地视频",d:134,b:"#18292E",f:"#7FA39E",a:"#DCEAE8"},
+    {t:"山间公路",s:"4K · 本地视频",d:220,b:"#33261A",f:"#C3A377",a:"#F2E6D3"}
+  ];
+  var presets={
+    buffering:{label:"缓冲中",kind:"video",playing:true,scan:"done",error:"",note:"正在缓冲…",desc:"遮罩黑 30% + 旋转弧 + 状态文案"},
+    error:{label:"播放失败",kind:"video",playing:false,scan:"done",error:"无法解码该文件，可尝试下一条",note:"",desc:"遮罩黑 70% + 错误文案 + 重试/下一条"},
+    ended:{label:"播放结束",kind:"music",playing:false,scan:"done",error:"",note:"已播放完毕",desc:"状态文案 + 播放键回到播放"},
+    focus:{label:"焦点丢失",kind:"music",playing:false,scan:"done",error:"",note:"已暂停（其他应用正在播放音频）",desc:"音频焦点被抢占，暂停并说明原因"},
+    empty:{label:"空库",kind:"music",playing:false,scan:"empty",error:"",note:"",desc:"列表空态：没有找到本地媒体"},
+    denied:{label:"无权限",kind:"music",playing:false,scan:"denied",error:"",note:"",desc:"列表空态：未授予存储权限"},
+    scanning:{label:"扫描中",kind:"music",playing:false,scan:"scanning",error:"",note:"",desc:"扫描状态文字：正在扫描本地媒体…"},
+    lyrics:{label:"歌词视图",kind:"music",playing:true,scan:"done",error:"",note:"",desc:"封面与歌词互斥，歌词随播放滚动并高亮当前行",lyrics:true},
+    lyricsdenied:{label:"歌词缺权限",kind:"music",playing:false,scan:"done",error:"",note:"",desc:"歌词为空且缺「所有文件访问」权限，给出去授权入口",lyrics:true,access:true}
+  };
+  var state={
+    music:{list:songs,index:0},video:{list:videos,index:0},
+    kind:"music",playing:false,position:0,duration:214,error:"",scan:"done",
+    controlsHidden:false,speed:"1.0x",view:"music",theme:"light",annotated:false,badge:"",
+    statusNote:"",moreOpen:false,aspect:"16:9",lyrics:false,metaOpen:false,lyricsAccess:false
+  };
+  function q(s){return document.querySelector(s)}
+  function qa(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+  function bind(k){return qa('[data-bind="'+k+'"]')}
+  function setText(k,v){bind(k).forEach(function(e){e.textContent=v})}
+  function fmt(x){var n=Math.max(0,Math.floor(x||0));return Math.floor(n/60)+":"+("0"+(n%60)).slice(-2)}
+  function icon(play){return play
+    ? '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.6V18.4M15 5.6V18.4"/></svg>'
+    : '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6L18.2 12 8.6 18.4Z"/></svg>'}
+  function smallIcon(play){return play
+    ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.6V18.4M15 5.6V18.4"/></svg>'
+    : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 5.6L18.2 12 8.6 18.4Z"/></svg>'}
+  function toast(m,k){var e=document.createElement("div");e.className="toast";e.dataset.kind=k||"info";e.textContent=m;
+    q("#toastHost").appendChild(e);setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e)},2600)}
+  function item(){var g=state.kind==="music"?state.music:state.video;return g.list[g.index]||null}
+  // 把一组配色画到容器上：纯色底 + 一只 .mot 图形。
+  // 同一个容器反复调用只更新、不堆子节点，避免列表重绘后图形叠三层。
+  function paint(el,o,idx){
+    if(!el||!o)return;
+    el.style.background=o.b;
+    var m=null,kids=el.children;
+    for(var i=0;i<kids.length;i++){if(kids[i].classList&&kids[i].classList.contains("mot")){m=kids[i];break}}
+    if(!m){m=document.createElement("i");el.insertBefore(m,el.firstChild)}
+    m.className="mot m"+(idx%8+1);
+    m.style.setProperty("--f",o.f);m.style.setProperty("--a",o.a);
+  }
+  function artEl(o,idx,cls){var d=document.createElement("div");d.className=cls||"art";paint(d,o,idx);return d}
+  function showView(v){var t=q('[data-view="'+v+'"]');if(!t)return;
+    qa("[data-view]").forEach(function(e){e.classList.toggle("is-active",e===t)});
+    qa("[data-nav]").forEach(function(b){if(b.dataset.nav===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+    state.fromView=state.view;state.view=v;
+    // 音乐 / 视频是同一浏览页的两个 tab：进入哪一页就同步哪一项高亮
+    var want=v==="music"?"music":(v==="video"||v==="video-fullscreen")?"video":null;
+    if(want&&state.kind!==want){
+      state.kind=want;
+      var g=want==="music"?state.music:state.video;
+      if(!state.playing){state.position=0;state.duration=g.list[g.index].d}
+      render()
+    }
+    window.scrollTo(0,0)}
+
+  function renderLists(){
+    var host=q('[data-bind="musicList"]');host.innerHTML="";
+    state.music.list.forEach(function(s,i){
+      var on=state.kind==="music"&&i===state.music.index;
+      // playing＝正在播（高亮底 + 动态条）；current＝当前曲目但已暂停（只染标题 + 描边）
+      var row=document.createElement("div");row.className="m-row"+(on?(state.playing?" playing":" current"):"");
+      row.innerHTML='<div class="txt"><div class="ttl ellip">'+s.t+'</div><div class="sub ellip">'+s.s+'</div></div>'+
+        (on&&state.playing?'<span class="eq"><i></i><i></i><i></i></span>':'')+
+        '<span class="dur">'+fmt(s.d)+'</span>';
+      row.insertBefore(artEl(s,i),row.firstChild);
+      var b=document.createElement("button");b.type="button";b.className="icobtn";b.dataset.action="play-item";
+      b.dataset.kind="music";b.dataset.index=String(i);
+      b.style.cssText="position:absolute;inset:0;width:100%;height:100%;opacity:0";
+      b.setAttribute("aria-label","播放 "+s.t);row.appendChild(b);host.appendChild(row)
+    });
+    var vh=q('[data-bind="videoList"]');vh.innerHTML="";
+    state.video.list.forEach(function(v,i){
+      var on=state.kind==="video"&&i===state.video.index;
+      var card=document.createElement("div");card.className="vcard"+(on?" playing":"");
+      card.innerHTML='<div class="vmeta"><div class="t ellip">'+v.t+'</div><div class="s ellip">'+v.s+'</div></div>';
+      var th=artEl(v,i,"thumb");
+      var du=document.createElement("span");du.className="vdur";du.textContent=fmt(v.d);th.appendChild(du);
+      card.insertBefore(th,card.firstChild);
+      var b=document.createElement("button");b.type="button";b.dataset.action="play-item";b.dataset.kind="video";
+      b.dataset.index=String(i);
+      b.style.cssText="position:absolute;inset:0;width:100%;height:100%;opacity:0";
+      b.setAttribute("aria-label","播放 "+v.t);card.appendChild(b);vh.appendChild(card)
+    });
+    var lh=q('[data-bind="landList"]');
+    if(lh){
+      lh.innerHTML="";
+      var lg=state.kind==="music"?state.music:state.video;
+      lg.list.forEach(function(x,i){
+        var row=document.createElement("div");row.className="land-row"+(i===lg.index?" playing":"");
+        row.innerHTML='<div class="txt"><div class="ttl ellip">'+x.t+'</div><div class="sub ellip">'+x.s+'</div></div>'+
+          '<span class="dur">'+fmt(x.d)+'</span>';
+        row.insertBefore(artEl(x,i),row.firstChild);
+        var b=document.createElement("button");b.type="button";b.dataset.action="land-play";
+        b.dataset.kind=state.kind;b.dataset.index=String(i);
+        b.style.cssText="position:absolute;inset:0;width:100%;height:100%;opacity:0";
+        b.setAttribute("aria-label","播放 "+x.t);row.appendChild(b);lh.appendChild(row)
+      })
+    }
+  }
+
+  function syncSeek(){
+    var pct=state.duration?Math.max(0,Math.min(100,state.position/state.duration*100)):0;
+    qa('[data-action="seek"]').forEach(function(el){el.style.setProperty("--p",pct+"%")});
+    qa(".mini").forEach(function(el){el.style.setProperty("--p",pct+"%")});
+  }
+
+  // 歌词：按时间轴找出当前行，高亮并把当前行滚到焦点位置（36% 处）。
+  // 与实现一致：拖动后暂停自动跟随，4 秒后恢复；此处只做静态跟随演示。
+  function lyricsKey(it){return it?String(state.music.index)+"|"+((it.ly||[]).length):""}
+  function renderLyrics(it){
+    var host=q('[data-bind="mLyricsScroll"]');if(!host)return;
+    var lines=(it&&it.ly)||[];
+    var empty=bind("mLyricsEmpty"),hasLines=lines.length>0;
+    if(empty.length)empty[0].classList.toggle("on",state.lyrics&&!hasLines);
+    var page=q(".mpage");
+    if(page)page.classList.toggle("show-lyrics",state.lyrics);
+    if(!state.lyrics)return;
+    // 缺权限与「确实没有歌词」是两回事：前者要给出授权入口，后者只提示放置 .lrc
+    setText("mLyricsEmptyText",state.lyricsAccess?"需要「所有文件访问」权限":"未找到歌词");
+    setText("mLyricsEmptyHint",state.lyricsAccess?"授权后即可读取歌曲所在目录的同名 .lrc 文件":
+      "把同名 .lrc 文件放在歌曲所在目录，就会自动加载");
+    bind("mLyricsAccess").forEach(function(e){e.style.display=state.lyricsAccess?"inline-flex":"none"});
+    if(host.childElementCount!==lines.length||host.dataset.key!==lyricsKey(it)){
+      host.innerHTML="";
+      lines.forEach(function(l){
+        var d=document.createElement("div");
+        d.className="lyrics-line";d.textContent=l[1];host.appendChild(d)
+      });
+      host.dataset.key=lyricsKey(it)
+    }
+    var idx=-1;
+    for(var i=0;i<lines.length;i++){if(state.position>=lines[i][0])idx=i}
+    var kids=host.children;
+    for(var j=0;j<kids.length;j++)kids[j].classList.toggle("on",j===idx);
+    if(idx>=0){
+      var line=host.children[idx],lh=line.offsetHeight||26;
+      var focus=host.parentElement.clientHeight*0.36;
+      host.style.transform="translateY("+(focus-lh/2-idx*lh)+"px)"
+    }
+  }
+
+  // 歌曲信息浮层：把标签字段摊开，空值不占行
+  function renderMeta(it){
+    var body=q('[data-bind="mMetaBody"]');if(!body)return;
+    var m=(it&&it.meta)||{};
+    var order=["标题","艺术家","专辑","专辑艺术家","年份","流派","作曲","音轨","碟片","注释",
+      "格式","码率","采样率","声道","位深","时长","歌词来源","文件路径"];
+    body.innerHTML=order.filter(function(k){return m[k]}).map(function(k){
+      return '<div class="meta-row"><span class="k">'+k+'</span><span class="v">'+m[k]+'</span></div>'
+    }).join("");
+  }
+
+  function render(){
+    var it=item(),cur=fmt(state.position),dur=fmt(state.duration);
+    setText("miniTitle",it?it.t:"未选择媒体");setText("miniTime",cur+" / "+dur);
+    bind("miniCover").forEach(function(e){if(it)paint(e,it,state.music.index)});
+    bind("miniPlayIcon").forEach(function(e){e.innerHTML=smallIcon(state.playing)});
+    setText("mTitle",it?it.t:"未选择媒体");setText("mArtist",it?it.s:"从列表点播");
+    var status=state.statusNote||(state.error?"播放失败":(state.playing?"播放中":"已暂停"));
+    setText("mPlayState",status);
+    setText("mCur",cur);setText("mDur",dur);
+    bind("mPlayIcon").forEach(function(e){e.innerHTML=icon(state.playing)});
+    bind("mCover").forEach(function(e){if(it)paint(e,it,state.music.index)});
+    // 元信息与歌词：标题/歌手以标签为准，技术信息行可点开歌曲信息
+    setText("mTech",it&&it.tech?it.tech:"");
+    setText("mLyricsToggle",state.lyrics?"封面":"歌词");
+    bind("mLyricsToggle").forEach(function(e){e.classList.toggle("on",state.lyrics)});
+    bind("mMetaOverlay").forEach(function(e){e.classList.toggle("on",state.metaOpen)});
+    renderLyrics(it);renderMeta(it);
+    bind("vFrame").forEach(function(e){if(it&&state.kind==="video")paint(e,it,state.video.index)});
+    // 横屏分栏：与竖屏共用同一媒体/进度/状态，仅呈现方式不同
+    setText("lTitle",it?it.t:"未选择媒体");setText("lSub",it?it.s:"从列表点播");
+    setText("lState",status);
+    setText("lCur",cur);setText("lDur",dur);
+    bind("lPlayIcon").forEach(function(e){e.innerHTML=smallIcon(state.playing)});
+    bind("kindMusic").forEach(function(e){e.classList.toggle("on",state.kind==="music");e.setAttribute("aria-selected",state.kind==="music"?"true":"false")});
+    bind("kindVideo").forEach(function(e){e.classList.toggle("on",state.kind==="video");e.setAttribute("aria-selected",state.kind==="video"?"true":"false")});
+    bind("lStage").forEach(function(e){e.style.display=state.kind==="video"?"block":"none"});
+    bind("lFrame").forEach(function(e){if(state.kind==="video"&&it)paint(e,it,state.video.index)});
+    bind("lCover").forEach(function(e){
+      e.style.display=state.kind==="video"?"none":"block";
+      if(it&&state.kind==="music")paint(e,it,state.music.index)
+    });
+    setText("lScan",state.scan==="scanning"?"正在扫描本地媒体…":state.scan==="empty"?"没有找到本地媒体":
+      state.scan==="denied"?"未授予存储权限":("已扫描 "+(state.music.list.length+state.video.list.length)+" 项"));
+    // 顶栏右侧数量：与扫描态一致，避免出现"0 项"却显示 4 首的矛盾
+    var sM=state.scan==="scanning"?"扫描中…":state.scan==="denied"?"未授权":state.scan==="empty"?"0 首":state.music.list.length+" 首";
+    var sV=state.scan==="scanning"?"扫描中…":state.scan==="denied"?"未授权":state.scan==="empty"?"0 个":state.video.list.length+" 个";
+    setText("scanMetaM",sM);setText("scanMetaV",sV);
+    setText("lEmptyText",state.scan==="denied"?"未授予存储权限，无法扫描本地媒体":"没有找到本地媒体");
+    bind("lEmpty").forEach(function(e){e.style.display=(state.scan==="empty"||state.scan==="denied")?"flex":"none"});
+    setText("vTitle",it?it.t:"未选择媒体");setText("fTitle",it?it.t+" · "+it.s:"未选择媒体");
+    setText("vCur",cur);setText("fCur",cur);setText("vDur",dur);setText("fDur",dur);
+    setText("vSpeed",state.speed);setText("fSpeed",state.speed);
+    setText("fCap",Math.round(state.duration?state.position/state.duration*100:0)+"%");
+    bind("vPlay").forEach(function(e){e.innerHTML=smallIcon(state.playing)});
+    bind("fPlay").forEach(function(e){e.innerHTML=icon(state.playing)});
+    [["vCenter",state.kind==="video"&&!state.playing&&!state.error],["fCenter",state.kind==="video"&&!state.playing&&!state.error]].forEach(function(p){
+      bind(p[0]).forEach(function(e){e.style.display=p[1]?"flex":"none"})
+    });
+    [["vErr",q('[data-view="video"] [data-bind="vErr"]')],["fErr",q('[data-view="video-fullscreen"] [data-bind="fErr"]')]].forEach(function(p){
+      p[1].style.display=(state.kind==="video"&&state.error)?"flex":"none"
+    });
+    qa('[data-action="seek"]').forEach(function(e){e.max=String(state.duration||100);e.value=String(Math.min(state.position,state.duration||100))});
+    // 暂停时控制层常显：用户处于决策中，隐藏会造成二次操作（调研一致结论）
+    bind("vCtl").forEach(function(e){e.parentElement.classList.toggle("hidden-ctl",state.controlsHidden&&state.kind==="video"&&state.playing)});
+    bind("fCtl").forEach(function(e){e.parentElement.classList.toggle("hidden-ctl",state.controlsHidden&&state.kind==="video"&&state.playing)});
+    [["vBadge",q('[data-view="video"] [data-bind="vBadge"]')],["fBadge",q('[data-view="video-fullscreen"] [data-bind="fBadge"]')]].forEach(function(p){
+      p[1].style.display=state.badge?"block":"none";p[1].textContent=state.badge
+    });
+    setText("speedText",state.speed);setText("aspectText","画面："+state.aspect);
+    bind("moreMenu").forEach(function(e){e.classList.toggle("on",state.moreOpen)});
+    qa('[data-action="toggle-more"]').forEach(function(e){e.setAttribute("aria-expanded",state.moreOpen?"true":"false")});
+    bind("vPlay").forEach(function(e){e.setAttribute("aria-label",state.playing?"暂停":"播放")});
+    bind("fPlay").forEach(function(e){e.setAttribute("aria-label",state.playing?"暂停":"播放")});
+    var live=q("#liveRegion");
+    if(live)live.textContent=(state.error?"播放失败，":(state.playing?"正在播放 ":"已暂停 "))+(it?it.t:"未选择媒体")+"；"+status;
+    syncSeek();
+    renderLists()
+  }
+
+  function renderGallery(){
+    var host=q("#stateGallery");host.innerHTML="";
+    Object.keys(presets).forEach(function(k){
+      var p=presets[k],bad=(k==="error"||k==="denied");
+      var c=document.createElement("button");c.type="button";c.className="state-card";c.dataset.action="load-state";c.dataset.statePreset=k;
+      c.innerHTML='<span class="state-card__label">'+p.label+'</span>'+
+        '<span class="mock"><span class="scr">PlayerLite · 播放器</span><div class="ttl">'+p.label+'</div>'+
+        '<div class="line f"></div><div class="line"></div>'+
+        (k==="empty"||k==="denied"? '<div class="msg'+(bad?" bad":"")+'">'+(k==="denied"?"未授予存储权限，无法扫描本地媒体":"没有找到本地媒体")+'</div>':'')+
+        (k==="error"?'<div class="msg bad">无法解码该文件，可尝试下一条</div>':'')+
+        (k==="buffering"?'<div class="msg">正在缓冲…</div>':'')+
+        '<div class="bar"><i></i><i class="play"></i><i></i></div></span>'+
+        '<span class="state-card__desc">'+p.desc+'</span>';
+      host.appendChild(c)
+    })
+  }
+
+  function select(kind,index){state.kind=kind;var g=kind==="music"?state.music:state.video;g.index=index;
+    state.duration=g.list[index].d;state.position=0;state.playing=true;state.error="";state.badge="";render()}
+
+  document.addEventListener("click",function(ev){
+    var nav=ev.target.closest("[data-nav]");if(nav){showView(nav.dataset.nav);return}
+    // 点浮层空白处关闭「歌曲信息」
+    if(ev.target.classList&&ev.target.classList.contains("meta-overlay")){state.metaOpen=false;render();return}
+    var a=ev.target.closest("[data-action]");if(!a)return;var n=a.dataset.action;
+    if(n==="toggle-theme"){state.theme=state.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=state.theme;toast("工作台已切换到"+(state.theme==="dark"?"深色":"浅色"))}
+    else if(n==="toggle-annotations"){state.annotated=!state.annotated;document.body.classList.toggle("is-annotated",state.annotated);a.setAttribute("aria-pressed",state.annotated?"true":"false");toast(state.annotated?"已显示尺寸标注":"已隐藏尺寸标注")}
+    else if(n==="open-player"){showView("music-player");toast("已进入全屏播放页")}
+    else if(n==="back-to-music"){showView("music")}
+    else if(n==="switch-kind"){
+      var k=a.dataset.kind;state.kind=k;render();
+      if(state.view!=="landscape")showView(k==="music"?"music":"video");
+      toast("已切换到"+(k==="music"?"音乐":"视频"))
+    }
+    else if(n==="land-play"){select(a.dataset.kind,Number(a.dataset.index))}
+    else if(n==="land-refresh"){
+      state.scan="scanning";render();toast("正在扫描本地媒体…");
+      setTimeout(function(){state.scan="done";render();toast("扫描完成，共 7 项","success")},900)
+    }
+    else if(n==="go-fullscreen"){state.kind="video";render();showView("video-fullscreen");toast("已进入全屏播放")}
+    else if(n==="exit-fullscreen"){showView("video")}
+    else if(n==="play-item"){select(a.dataset.kind,Number(a.dataset.index));if(a.dataset.kind==="video")showView("video");else showView("music-player");toast("正在播放："+item().t,"success")}
+    else if(n==="car-key-next"||n==="car-key-prev"||n==="car-key-play-pause"){
+      var target=n==="car-key-next"?"next":(n==="car-key-prev"?"prev":"play-pause");
+      var fb=q('[data-action="'+target+'"]');if(fb)fb.click();
+      toast("车机键 → "+(target==="next"?"下一项":target==="prev"?"上一项":"播放 / 暂停"))
+    }
+    else if(n==="play-pause"){state.playing=!state.playing;state.error="";state.statusNote="";render()}
+    else if(n==="prev"||n==="next"){
+      var g=state.kind==="music"?state.music:state.video,d=n==="next"?1:-1;
+      g.index=(g.index+d+g.list.length)%g.list.length;state.duration=g.list[g.index].d;state.position=0;state.playing=true;state.error="";render()
+    }
+    else if(n==="toggle-controls"){
+      if(!state.playing){toast("暂停时控制层保持显示");return}
+      state.controlsHidden=!state.controlsHidden;render();toast(state.controlsHidden?"控制层已隐藏，点画面显示":"控制层已显示")
+    }
+    else if(n==="skip-back"||n==="skip-forward"){
+      var d=n==="skip-back"?-10:10;
+      state.position=Math.max(0,Math.min(state.duration,state.position+d));state.statusNote="";
+      state.badge=(d<0?"-":"+")+"00:10";render();
+      setTimeout(function(){state.badge="";render()},900)
+    }
+    else if(n==="toggle-more"){state.moreOpen=!state.moreOpen;render()}
+    else if(n==="toggle-lyrics"){
+      state.lyrics=!state.lyrics;render();
+      toast(state.lyrics?"已切换到歌词视图":"已切回封面视图")
+    }
+    else if(n==="open-meta"){state.metaOpen=true;render()}
+    else if(n==="close-meta"){state.metaOpen=false;render()}
+    else if(n==="lyrics-access"){toast("将打开系统「所有文件访问权限」设置页")}
+    else if(n==="cycle-aspect"){state.aspect=state.aspect==="16:9"?"4:3":"16:9";render();toast("画面比例 "+state.aspect)}
+    else if(n==="toggle-fontscale"){
+      var fs=document.body.classList.toggle("font-large");a.setAttribute("aria-pressed",fs?"true":"false");
+      toast(fs?"大字体 1.3× 已开启":"已恢复标准字号")
+    }
+    else if(n==="toggle-narrow"){
+      var nr=document.body.classList.toggle("narrow");a.setAttribute("aria-pressed",nr?"true":"false");
+      toast(nr?"已切换到 320dp 窄屏":"已恢复 360dp 屏宽")
+    }
+    else if(n==="cycle-speed"){
+      var arr=["0.5x","0.75x","1.0x","1.25x","1.5x","2.0x"];state.speed=arr[(arr.indexOf(state.speed)+1)%arr.length];
+      setText("speedText",state.speed);toast("倍速 "+state.speed)
+    }
+    else if(n==="load-state"){
+      var p=presets[a.dataset.statePreset];state.scan=p.scan;state.playing=p.playing;state.error=p.error;state.kind=p.kind;
+      state.statusNote=p.note||"";state.moreOpen=false;
+      if(p.lyrics!==undefined)state.lyrics=p.lyrics;
+      state.lyricsAccess=!!p.access;
+      // 歌词态只在播放页成立：回到播放页而不是浏览页，否则看不到歌词层
+      var back=p.lyrics?"music-player":(state.fromView==="landscape"?"landscape":(p.kind==="video"?"video":"music"));
+      render();showView(back);toast("已载入状态："+p.label)
+    }
+    else if(n==="reset"){
+      state.music.index=0;state.video.index=0;state.kind="music";state.playing=false;state.position=0;state.duration=songs[0].d;
+      state.error="";state.scan="done";state.controlsHidden=false;state.speed="1.0x";state.badge="";
+      state.statusNote="";state.moreOpen=false;state.aspect="16:9";state.lyrics=false;state.metaOpen=false;state.lyricsAccess=false;
+      document.body.classList.remove("font-large","narrow");
+      qa('[data-action="toggle-fontscale"],[data-action="toggle-narrow"]').forEach(function(b){b.setAttribute("aria-pressed","false")});
+      render();showView("music");toast("演示数据已重置")
+    }
+  });
+
+  qa('[data-action="seek"]').forEach(function(e){
+    e.addEventListener("input",function(ev){
+      state.position=Number(ev.target.value);state.statusNote="";
+      setText("miniTime",fmt(state.position)+" / "+fmt(state.duration));setText("mCur",fmt(state.position));
+      setText("lCur",fmt(state.position));setText("vCur",fmt(state.position));setText("fCur",fmt(state.position));
+      syncSeek();
+      renderLyrics(item());
+      bind("seekBubble").forEach(function(b){
+        b.style.display="block";b.textContent=fmt(state.position);
+        b.style.left=Math.max(8,Math.min(92,state.position/(state.duration||100)*100))+"%"
+      })
+    });
+    var hideBubble=function(){bind("seekBubble").forEach(function(b){b.style.display="none"})};
+    e.addEventListener("change",hideBubble);
+    e.addEventListener("mouseup",hideBubble);
+    e.addEventListener("touchend",hideBubble)
+  });
+  qa('[data-action="toggle-controls"]').forEach(function(e){
+    e.addEventListener("dblclick",function(){state.position=Math.min(state.duration,state.position+10);state.badge="00:10";render();
+      setTimeout(function(){state.badge="";render()},900)})
+  });
+
+  // 车机 / 线控物理键演示：Space=播放暂停，←/→=上一项/下一项，Shift+←/→=快退/快进 10 秒。
+  // 真机上由 MediaSession 与静态接收器投递 KeyEvent，这里用键盘做等价动作，便于验收按键映射。
+  document.addEventListener("keydown",function(ev){
+    var tag=ev.target&&ev.target.tagName;
+    // 焦点在进度条上时保留方向键微调能力
+    if(tag==="INPUT"&&(ev.key==="ArrowLeft"||ev.key==="ArrowRight"))return;
+    var act=null,label="";
+    if(ev.key===" "||ev.code==="Space"){act="car-key-play-pause";label="播放 / 暂停"}
+    else if(ev.key==="ArrowRight"){act=ev.shiftKey?"skip-forward":"car-key-next";label=ev.shiftKey?"快进 10 秒":"下一项"}
+    else if(ev.key==="ArrowLeft"){act=ev.shiftKey?"skip-back":"car-key-prev";label=ev.shiftKey?"快退 10 秒":"上一项"}
+    if(!act)return;
+    var b=q('[data-action="'+act+'"]');if(!b)return;
+    ev.preventDefault();b.click();
+    // 车机键动作自身已提示；快退/快进沿用通用提示
+    if(act.indexOf("car-key-")!==0)toast("车机键 → "+label)
+  });
+
+  setInterval(function(){if(!state.playing||state.error)return;if(state.position>=state.duration)return;state.position+=1;
+    setText("miniTime",fmt(state.position)+" / "+fmt(state.duration));setText("mCur",fmt(state.position));setText("lCur",fmt(state.position));setText("vCur",fmt(state.position));setText("fCur",fmt(state.position));
+    qa('[data-action="seek"]').forEach(function(e){e.value=String(state.position)});
+    renderLyrics(item())},1000);
+
+  renderGallery();render();
+})();
+</script>
+</body>
+</html>

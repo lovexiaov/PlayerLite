@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  单一布局，横竖屏共用；横屏的 3:2 分栏由 MainActivity 在运行时改 LayoutParams 得到。
+
+  为什么不再用 layout-land：切换全屏/旋转时 Activity 不再重建（manifest 里加了
+  configChanges），系统不会重新 inflate 另一套布局——留着 land 变体只会变成
+  「横屏启动时用一套、旋转后用另一套」的分裂状态。
+
+  舞台 videoStage 是根布局的常驻子节点，绝不 remove/add：SurfaceView 一旦离开
+  窗口，Surface 就被销毁重建，画面必然中断。竖屏内联与横屏面板各留一个空槽位，
+  舞台用 margin 跟住当前槽位。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/shell_bg">
+
+    <!-- 浏览层：app bar + 主 tab + 列表 + 迷你条 -->
+    <LinearLayout
+        android:id="@+id/browsePage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/surface"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/appBar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/appbar_height"
+            android:background="@color/surface"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/gutter"
+            android:paddingEnd="@dimen/gap_sm">
+
+            <TextView
+                android:id="@+id/appTitle"
+                style="@style/Text.AppTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/library_title" />
+
+            <TextView
+                android:id="@+id/appMeta"
+                style="@style/Text.AppMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/count_empty" />
+
+            <TextView
+                android:id="@+id/btnViewMode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/gap_xs"
+                android:background="@drawable/bg_press_light"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingBottom="@dimen/view_mode_padding_v"
+                android:paddingLeft="@dimen/view_mode_padding_h"
+                android:paddingRight="@dimen/view_mode_padding_h"
+                android:paddingTop="@dimen/view_mode_padding_v"
+                android:text="@string/view_mode_folder"
+                android:textColor="@color/accent"
+                android:textSize="13sp" />
+
+            <ImageButton
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:id="@+id/btnRescan"
+                style="@style/Widget.PlayerLite.IconButton"
+                android:layout_marginLeft="@dimen/gap_xs"
+                android:contentDescription="@string/action_rescan" />
+
+            <ImageButton
+                android:id="@+id/btnMore"
+                style="@style/Widget.PlayerLite.IconButton"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:contentDescription="@string/action_more" />
+        </LinearLayout>
+
+        <cn.lovexiaov.lite.player.ui.TabsBar
+            android:id="@+id/tabs"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/tabs_height" />
+
+        <TextView
+            android:id="@+id/folderPath"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/surface"
+            android:paddingBottom="@dimen/folder_path_padding_v"
+            android:paddingStart="@dimen/gutter"
+            android:paddingRight="@dimen/gutter"
+            android:paddingTop="@dimen/folder_path_padding_v"
+            android:text="@string/folder_path_audio"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/musicList"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/surface"
+                android:cacheColorHint="@color/surface"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:fastScrollEnabled="true"
+                android:listSelector="@android:color/transparent"
+                android:scrollbarStyle="outsideOverlay" />
+
+            <LinearLayout
+                android:id="@+id/videoPane"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/surface"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- 竖屏内联舞台的槽位：只占位不画画面，高度由 16:9 决定。
+                     真正的舞台 videoStage 是根布局的常驻子节点，会浮在这块位置之上。 -->
+                <cn.lovexiaov.lite.player.ui.AspectFrameLayout
+                    android:id="@+id/stageSlotInline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@color/stage_bg" />
+
+                <ListView
+                    android:id="@+id/videoList"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:background="@color/surface"
+                    android:cacheColorHint="@color/surface"
+                    android:divider="@null"
+                    android:dividerHeight="0dp"
+                    android:fastScrollEnabled="true"
+                    android:listSelector="@android:color/transparent"
+                    android:paddingBottom="@dimen/gap_sm"
+                    android:paddingTop="@dimen/gap_xs"
+                    android:scrollbarStyle="outsideOverlay" />
+            </LinearLayout>
+
+            <include
+                android:id="@+id/emptyState"
+                layout="@layout/view_empty_state"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+
+        <include
+            android:id="@+id/miniBar"
+            layout="@layout/view_mini_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/mini_height"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 播放页覆盖在浏览层之上，返回即收起，不新增 Activity -->
+    <include
+        android:id="@+id/playerPage"
+        layout="@layout/view_player_page"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <!-- 视频舞台：常驻根布局，位置由 VideoStageHost 跟着槽位算。
+         放在最后 = 画在最上层，与列表滚动、页签切换都无关。 -->
+    <include
+        android:id="@+id/videoStageHost"
+        layout="@layout/view_video_stage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+</FrameLayout>

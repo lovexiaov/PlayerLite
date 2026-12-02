@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.PlayerLite" parent="@android:style/Theme.Holo.Light.NoActionBar">
+        <item name="android:windowBackground">@color/shell_bg</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+    </style>
+
+    <!-- 播放页「更多」菜单：界面已整体转深，系统浅色 PopupMenu 落在上面
+         会出现白底白字，单独包一层深色主题 -->
+    <style name="Theme.PlayerLite.Popup" parent="@android:style/Theme.Holo.NoActionBar">
+        <item name="android:popupMenuStyle">@style/Popup.PlayerLite</item>
+    </style>
+
+    <style name="Popup.PlayerLite" parent="@android:style/Widget.Holo.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_popup_dark</item>
+        <item name="android:textColor">@color/stage_text</item>
+    </style>
+
+    <!-- 点号命名会按前缀推断父样式，这里显式声明两个空基类，避免 aapt 找不到 Text / Widget.PlayerLite -->
+    <style name="Text" parent="" />
+
+    <style name="Widget.PlayerLite" parent="" />
+
+    <!-- 亮色浏览区文字 -->
+    <style name="Text.AppTitle">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Text.AppMeta">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_tertiary</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="Text.RowTitle">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Text.RowSubtitle">
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Text.RowDuration">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_tertiary</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <!-- 深色舞台文字 -->
+    <style name="Text.PlayerTitle">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textColor">@color/stage_text</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Text.PlayerMeta">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/stage_text_dim</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Text.PlayerFaint">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/stage_text_faint</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <!-- 深色舞台上的说明文字：允许多行（PlayerFaint 是单行的） -->
+    <style name="Text.PlayerHint" parent="">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/stage_text_faint</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+
+    <!-- layout_* 在 style 里不会参与 LayoutParams 解析，尺寸必须在布局文件中显式声明 -->
+    <style name="Widget.PlayerLite.IconButton">
+        <item name="android:background">@drawable/bg_press_light</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:padding">12dp</item>
+    </style>
+
+    <style name="Widget.PlayerLite.IconButton.Dark">
+        <item name="android:background">@drawable/bg_press_dark</item>
+    </style>
+
+    <!-- 轨道由 PlayerSeekBar 自绘，避免 Holo layer-list 被拉伸成粗带；
+         thumbOffset 必须是圆点半径，否则 Android 4 会把圆点两端截掉。 -->
+    <style name="Widget.PlayerLite.SeekBar.Dark" parent="@android:style/Widget.Holo.SeekBar">
+        <item name="android:thumb">@drawable/seek_thumb_dark</item>
+        <item name="android:thumbOffset">@dimen/seek_thumb_offset</item>
+        <item name="android:minHeight">@dimen/seek_track_height</item>
+        <item name="android:maxHeight">@dimen/seek_track_height</item>
+        <item name="android:paddingLeft">@dimen/seek_thumb_offset</item>
+        <item name="android:paddingRight">@dimen/seek_thumb_offset</item>
+    </style>
+
+</resources>
