@@ -19,6 +19,12 @@ captures/
 *.dex
 *.class
 
+# 签名凭据：keystore.properties 含明文口令，证书文件一律不入库
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
 # 日志与临时文件
 *.log
 *.hprof
