@@ -24,7 +24,7 @@ dependencies {
     // 避免把 AndroidX 和 Kotlin 运行时带进这个零依赖工程。
     // 3.6.5 是同时满足「不要求 compileSdk 36」和「so 16KB 页对齐」的最近一版：
     // 3.7.x 起 AAR 元数据要求编译期 API 36，与本工程的 AGP 7.4/compileSdk 33 冲突。
-    implementation('org.videolan.android:libvlc-all:3.6.5') {
+    implementation('org.videolan.android:libvlc-all:3.7.8') {
         transitive = false
     }
 }
