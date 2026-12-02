@@ -71,16 +71,18 @@ jobs:
         run: |
           set -euo pipefail
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          APK=$(ls app-phone/build/outputs/apk/release/*universal-release*.apk | head -1)
-          echo "校验 $APK"
-          "$APKSIGNER" verify --print-certs "$APK"
-          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" \
-            | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
-          if [ "$ACTUAL" != "$EXPECTED_CERT_SHA256" ]; then
-            echo "::error::签名证书不匹配，实际 $ACTUAL"
-            exit 1
-          fi
-          echo "签名证书与 release keystore 一致"
+          # 三个包逐个验：拆分包也要确认没退化成 debug 签名
+          for APK in app-phone/build/outputs/apk/release/*-release.apk; do
+            echo "校验 $APK"
+            "$APKSIGNER" verify --print-certs "$APK"
+            ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" \
+              | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+            if [ "$ACTUAL" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::$APK 签名证书不匹配，实际 $ACTUAL"
+              exit 1
+            fi
+          done
+          echo "全部包的签名证书与 release keystore 一致"
 
       - name: 上传产物
         uses: actions/upload-artifact@v7
@@ -95,11 +97,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          UNIVERSAL=$(ls app-phone/build/outputs/apk/release/*universal-release*.apk | head -1)
+          # 三个包一起发：两个 ABI 拆分包解决体积，universal 给不确定 ABI 的设备兜底。
+          # 只发 universal 会让车机侧载多背一倍体积（38MB vs 20MB）。
+          shopt -s nullglob
+          APKS=(app-phone/build/outputs/apk/release/*-release.apk)
+          if [ "${#APKS[@]}" -ne 3 ]; then
+            echo "::error::预期 3 个 release APK（arm64-v8a / armeabi-v7a / universal），实际 ${#APKS[@]} 个"
+            printf '  %s\n' "${APKS[@]}"
+            exit 1
+          fi
+          printf '待上传：\n'; printf '  %s\n' "${APKS[@]}"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$UNIVERSAL" --clobber
+            gh release upload "$GITHUB_REF_NAME" "${APKS[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$UNIVERSAL" \
+            gh release create "$GITHUB_REF_NAME" "${APKS[@]}" \
               --title "$GITHUB_REF_NAME" \
               --generate-notes
           fi

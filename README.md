@@ -99,6 +99,8 @@ content:// Uri  →  DATA 真实路径  →  libVLC 软解
 
 侧载老设备时用 universal 包最省事。只保留 `armeabi-v7a` / `arm64-v8a` 两个 ABI——libVLC 的 `.so` 占包体 99%，加一个 ABI 就多 20 MB。
 
+Release 页面三个包都会上传：确定设备是 ARM 时下对应的拆分包（省一半体积），不确定就下 universal。三个包 `versionCode` 相同，可互相 `-r` 覆盖安装。
+
 签名：本地默认用 debug keystore（能和已装的 debug 包互相覆盖，方便车机上反复替换）。推 `v*` 标签会触发 GitHub Actions 用 release keystore 签名并发布，见 `SPEC.md` 的「CI 发布」。
 
 ## 项目结构
