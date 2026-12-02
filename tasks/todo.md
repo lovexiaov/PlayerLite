@@ -600,3 +600,17 @@
     - 补 `LICENSE`（MIT，2026 lovexiaov）+ README「许可」小节后，`gh api repos/... --jq .license.spdx_id` 返回 `MIT`；raw 匿名可读（README 9541 B）
   - Result: 通过。公开前先做凭据扫描再改可见性——可见性变更不可逆，提交历史里的东西一旦公开就收不回
   - Files: LICENSE, README.md, tasks/todo.md
+
+- [x] Task 76: 补全 GitHub 社区模板与仓库配置
+  - Acceptance: 仓库有 issue 表单、PR 模板、贡献指南、安全策略、行为准则、CHANGELOG、dependabot 与 .gitattributes；GitHub 社区健康度达 100%；所有 YAML 通过语法与 schema 校验
+  - Verify:
+    - 新增 10 个文件：`.github/ISSUE_TEMPLATE/{bug_report.yml,feature_request.yml,config.yml}`、`PULL_REQUEST_TEMPLATE.md`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`dependabot.yml`、根目录 `CHANGELOG.md`、`.gitattributes`
+    - `python3 yaml.safe_load` 五个 YAML 全通过；`release.yml` 的 `on:` 被解析成 `True` 属 YAML 1.1 正常行为，不影响 Actions
+    - 按 issue forms 规则逐项校验：元素类型白名单、id 唯一且匹配 `^[A-Za-z0-9_-]+$`、label/options/validations 合法性、元素数 ≤30——两个表单 PASS（bug 11 元素 / 必填 7 项；feature 6 元素 / 必填 4 项）
+    - `.gitattributes` 提交后 `git diff --cached --stat` 显示仅新增 10 文件、无既有文件被换行符改写，证明原仓库文件本就是 LF
+    - `gh api .../community/profile` 返回 `health_percentage: 100`，识别到 code_of_conduct / contributing / license(MIT) / pull_request_template / readme
+    - 开启私密漏洞报告：`PUT /private-vulnerability-reporting` 后查询返回 `{"enabled":true}`；补建 `ci` / `dependencies` 两个 label（dependabot 与 PR 模板引用）
+    - `issue_template` 字段返回 null——该 API 字段只识别旧的单文件 `.github/ISSUE_TEMPLATE.md`，不认多模板目录，不是配置错误；`/issues/new/choose` 匿名访问需登录，无法直接截图验证
+  - Result: 通过。模板不是占位符：bug 表单强制填设备型号 / Android 版本 / 设备类型 / 安装包 ABI / 问题区域，并额外要求填「是否只在特定文件复现」（解码兼容问题几乎都与片源相关）；SECURITY 以「不申请 INTERNET 权限」这一可核验事实界定边界，并给出证书指纹校验方法
+  - 踩坑: dependabot 对 gradle 会尝试升 AGP 8 / Gradle 8，而这两者要求更高 JDK 且不再支持本项目用到的配置，必须在 `ignore` 里锁住 `version-update:semver-major`
+  - Files: .github/**, CHANGELOG.md, .gitattributes, README.md
