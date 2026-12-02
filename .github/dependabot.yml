@@ -1,0 +1,39 @@
+# 依赖自动更新。
+#
+# 这个项目的依赖是刻意压到最少的（运行时只有 libVLC），所以重点不是"追新"，
+# 而是别在无人值守的情况下把 minSdk 19 的构建链改坏。
+version: 2
+updates:
+  # Gradle 依赖（libVLC、Gradle 插件）
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "build"
+    ignore:
+      # AGP 8 / Gradle 8 要求更高的 JDK 与新的 DSL，且不再支持本项目用到的一些配置。
+      # 大版本升级必须人工评估（minSdk 19、r8 规则、splits 行为都要回归），不让机器人提。
+      - dependency-name: "com.android.tools.build:gradle"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "gradle"
+        update-types:
+          - version-update:semver-major
+
+  # GitHub Actions（release.yml 里用到的 checkout / setup-java / cache / upload-artifact）
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - ci
+    commit-message:
+      prefix: "ci"

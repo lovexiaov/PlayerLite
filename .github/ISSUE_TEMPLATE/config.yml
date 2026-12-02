@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 下载安装包
+    url: https://github.com/lovexiaov/PlayerLite/releases/latest
+    about: 三个 ABI 包与更新说明。提 issue 前请先确认装的是最新版本。
+  - name: 构建与使用说明
+    url: https://github.com/lovexiaov/PlayerLite#下载
+    about: ABI 怎么选、老车机怎么侧载、有哪些已知边界。
+  - name: 报告安全问题
+    url: https://github.com/lovexiaov/PlayerLite/security/advisories/new
+    about: 签名密钥、APK 仿冒、解析器崩溃等，请走私密渠道，不要开公开 issue。

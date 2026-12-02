@@ -1,0 +1,36 @@
+# 统一换行符，避免 Windows 上检出后 gradlew / .sh 因 CRLF 无法执行。
+* text=auto eol=lf
+
+*.java    text
+*.gradle  text
+*.xml     text
+*.md      text
+*.yml     text
+*.yaml    text
+*.html    text
+*.css     text
+*.js      text
+*.properties text
+*.pro     text
+
+# Windows 批处理必须 CRLF
+*.bat     text eol=crlf
+
+# Gradle wrapper 脚本必须 LF，否则 Linux/macOS 上 permission denied
+gradlew   text eol=lf
+
+# 二进制，禁止换行符转换与文本 diff
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.webp    binary
+*.ico     binary
+*.apk     binary
+*.jar     binary
+*.so      binary
+*.jks     binary
+*.keystore binary
+
+# 原型页面与媒体样本不做行数统计
+*.html    linguist-documentation
+docs/prototype/* linguist-documentation
