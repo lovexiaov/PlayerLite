@@ -149,16 +149,33 @@ tasks/                     # 任务与验收记录
 
 `docs/prototype/player-lite.html`（定稿）与 `folder-browse.html` 是纯前端原型，浏览器直接打开即可交互，也是 UI 验收的基准。
 
-## 参与
-
-- **报 bug**：[issue 表单](https://github.com/lovexiaov/PlayerLite/issues/new/choose)会要求填设备型号、Android 版本、安装的包和问题区域——这个项目的问题几乎都与具体机型、具体片源相关，缺了没法定位
-- **改代码**：先读 [CONTRIBUTING](.github/CONTRIBUTING.md)，里面有七条硬约束（零 AndroidX、minSdk 19、API 守卫、尺寸走资源表等）以及每条约束的由来
-- **安全问题**：走私密渠道，见 [SECURITY](.github/SECURITY.md)，别开公开 issue
-- **版本变化**：见 [CHANGELOG](CHANGELOG.md)
-
 ## 许可
 
 本项目以 [MIT](LICENSE) 许可发布，可自由使用、修改与再分发，保留版权声明即可。
 
 第三方组件 libVLC 单独遵循 LGPLv2.1，见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+
+## 参与
+
+这个项目只有一个维护者，issue 和 PR 都欢迎。先看清下面几条能省掉大部分来回。
+
+### 报问题
+
+- 走 [issue 表单](https://github.com/lovexiaov/PlayerLite/issues/new/choose)。它会强制填设备型号、Android 版本、设备类型、安装的包是哪个 ABI、问题出在哪——这些不是走过场：本项目大量缺陷只在特定机型或特定片源上复现
+- **只有某个文件出问题时，务必写清文件名与编码格式**（视频可用 `ffprobe` 看 profile / 分辨率 / 码率）。解码兼容问题几乎都与片源相关，只描述「放不了」没法定位
+- 车机连不上 adb、抓不到日志没关系，但要说明出现频率：每次必现 / 偶发 / 只在冷启动后出现
+- 提之前请确认装的是 [最新 Release](https://github.com/lovexiaov/PlayerLite/releases/latest) 对应 ABI 的包，而不是自己改过的构建
+
+### 改代码
+
+- 先读 [CONTRIBUTING](.github/CONTRIBUTING.md)：环境版本、七条硬约束**及每条的由来**、提交信息格式、文档三处同步的要求
+- 硬约束不是风格偏好。零 AndroidX、minSdk 19、API 21+ 必须 `Build.VERSION.SDK_INT` 守卫、尺寸只走资源表——每一条都对应过一次真实故障
+- 改完请说明验证方式：真机 / 车机实测、AVD、还是仅编译通过。**涉及视觉或播放行为的改动要有可复现的证据**——逐帧截图比、logcat 时序、`dumpsys media_session` 状态，光说「点了有反应」会漏掉「看不见但点得到」那类问题
+
+### 其他
+
+- 安全问题走私密渠道，见 [SECURITY](.github/SECURITY.md)，不要开公开 issue
+- 交流底线见 [CODE_OF_CONDUCT](.github/CODE_OF_CONDUCT.md)
+- 版本变化见 [CHANGELOG](CHANGELOG.md)
+
 
