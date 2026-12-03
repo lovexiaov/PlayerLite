@@ -614,3 +614,12 @@
   - Result: 通过。模板不是占位符：bug 表单强制填设备型号 / Android 版本 / 设备类型 / 安装包 ABI / 问题区域，并额外要求填「是否只在特定文件复现」（解码兼容问题几乎都与片源相关）；SECURITY 以「不申请 INTERNET 权限」这一可核验事实界定边界，并给出证书指纹校验方法
   - 踩坑: dependabot 对 gradle 会尝试升 AGP 8 / Gradle 8，而这两者要求更高 JDK 且不再支持本项目用到的配置，必须在 `ignore` 里锁住 `version-update:semver-major`
   - Files: .github/**, CHANGELOG.md, .gitattributes, README.md
+
+- [x] Task 77: README「参与」小节做实并移位
+  - Acceptance: 「参与」作为 README 最后一节，内容能指导他人实际提 issue / 提 PR，而不只是四个链接
+  - Verify:
+    - 该小节在 Task 76 已存在（位于「许可」之前），本轮是内容增强 + 移到末尾；`grep -nE '^#{2,3} '` 确认末节为 `## 参与`（报问题 / 改代码 / 其他三组）
+    - 相对链接校验：7 个本地链接全部命中实际文件，无失效
+    - 远端核验：`gh api .../contents/README.md | base64 -d | tail` 显示末尾为「### 其他」三组（`raw.githubusercontent.com` 当前网络不通，curl 报 HTTP2 framing / empty reply，改用 API 通道验证）
+  - Result: 通过。内容补上「为什么这些字段决定能不能定位」——片源编码格式、出现频率；以及「验证方式要可复现证据」，对应本项目「点了有反应漏掉看不见但点得到」的教训
+  - Files: README.md
