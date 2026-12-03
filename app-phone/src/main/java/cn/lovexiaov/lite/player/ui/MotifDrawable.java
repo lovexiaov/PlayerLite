@@ -38,8 +38,21 @@ public final class MotifDrawable extends Drawable {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clip = new Path();
     private final Path stroke = new Path();
+    private final Path ring = new Path();
     private final RectF rect = new RectF();
     private final RectF band = new RectF();
+
+    /**
+     * 三条 Path 只随 bounds 变化重建。
+     *
+     * <p>列表行复用同一个 Drawable，bounds 在滚动中不变；原先每帧 reset + addRoundRect
+     * 三次会重建 native path。API 19 的 HWUI 对任意 clipPath 支持不完整，少一次
+     * 路径构造就少一次可能触发软件回退的机会。
+     */
+    private int pathLeft = Integer.MIN_VALUE;
+    private int pathTop;
+    private int pathRight;
+    private int pathBottom;
 
     private final float radius;
     private final float hairline;
@@ -97,16 +110,17 @@ public final class MotifDrawable extends Drawable {
         Rect bounds = getBounds();
         if (bounds.width() <= 0 || bounds.height() <= 0) return;
 
-        rect.set(bounds);
-        clip.reset();
-        clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
+        if (pathLeft != bounds.left || pathTop != bounds.top
+                || pathRight != bounds.right || pathBottom != bounds.bottom) {
+            rebuildPaths(bounds);
+        }
 
         int save = canvas.save();
         canvas.clipPath(clip);
 
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(palette[0]);
-        canvas.drawRect(rect, paint);
+        canvas.drawRect(bounds, paint);
 
         drawMotif(canvas, bounds);
 
@@ -118,23 +132,39 @@ public final class MotifDrawable extends Drawable {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(hairline);
         paint.setColor(0x1A000000);
-        rect.set(bounds.left + hairline / 2f, bounds.top + hairline / 2f,
-                bounds.right - hairline / 2f, bounds.bottom - hairline / 2f);
-        stroke.reset();
-        stroke.addRoundRect(rect, radius - hairline / 2f, radius - hairline / 2f,
-                Path.Direction.CW);
         canvas.drawPath(stroke, paint);
 
         if (ringColor != 0) {
             paint.setStrokeWidth(ringWidth);
             paint.setColor(ringColor);
-            rect.set(bounds.left + ringWidth / 2f, bounds.top + ringWidth / 2f,
-                    bounds.right - ringWidth / 2f, bounds.bottom - ringWidth / 2f);
-            stroke.reset();
-            stroke.addRoundRect(rect, Math.max(0f, radius - ringWidth / 2f),
-                    Math.max(0f, radius - ringWidth / 2f), Path.Direction.CW);
-            canvas.drawPath(stroke, paint);
+            canvas.drawPath(ring, paint);
         }
+    }
+
+    private void rebuildPaths(Rect bounds) {
+        pathLeft = bounds.left;
+        pathTop = bounds.top;
+        pathRight = bounds.right;
+        pathBottom = bounds.bottom;
+
+        rect.set(bounds);
+        clip.reset();
+        clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
+
+        rect.set(bounds.left + hairline / 2f, bounds.top + hairline / 2f,
+                bounds.right - hairline / 2f, bounds.bottom - hairline / 2f);
+        stroke.reset();
+        stroke.addRoundRect(rect, radius - hairline / 2f, radius - hairline / 2f,
+                Path.Direction.CW);
+
+        rect.set(bounds.left + ringWidth / 2f, bounds.top + ringWidth / 2f,
+                bounds.right - ringWidth / 2f, bounds.bottom - ringWidth / 2f);
+        ring.reset();
+        ring.addRoundRect(rect, Math.max(0f, radius - ringWidth / 2f),
+                Math.max(0f, radius - ringWidth / 2f), Path.Direction.CW);
+
+        // drawMotif 会复用 rect，画完路径后恢复成 bounds 保持原语义
+        rect.set(bounds);
     }
 
     /** 底部 38% 的地面带：只压暗、不改色相，避免和上方的纯色图形脱节。 */

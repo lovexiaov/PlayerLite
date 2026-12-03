@@ -98,12 +98,18 @@ final class VideoControls implements View.OnClickListener, SeekBar.OnSeekBarChan
      * 首帧兜底：个别机器不回调 {@code MEDIA_INFO_VIDEO_RENDERING_START}，
      * 若一直等下去占位图会把画面永久盖住。进度已经在走就说明解码正常，让开。
      */
+    /** 首帧兜底最多轮询 30 次（12s），避免异常片源上永久 400ms 一次 binder 查询。 */
+    private static final int FIRST_FRAME_MAX_RETRIES = 30;
+    private int firstFrameRetries;
+
     private final Runnable firstFrameFallback = new Runnable() {
         @Override
         public void run() {
             if (!playing || frameReady) return;
             if (controller.getPosition() <= 0) {
-                handler.postDelayed(this, 400L);
+                if (++firstFrameRetries < FIRST_FRAME_MAX_RETRIES) {
+                    handler.postDelayed(this, 400L);
+                }
                 return;
             }
             frameReady = true;
@@ -118,6 +124,24 @@ final class VideoControls implements View.OnClickListener, SeekBar.OnSeekBarChan
             if (playing && !dragging) setControlsVisible(false);
         }
     };
+
+    /** 徽标与淡出动画的 Runnable 提为字段，避免状态切换时堆积同职责的延时任务。 */
+    private final Runnable hideBadgeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (playing) badge.setVisibility(View.GONE);
+        }
+    };
+
+    private final Runnable fadeOutRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!controlsVisible) controls.setVisibility(View.GONE);
+        }
+    };
+
+    private IconDrawable iconPlay;
+    private IconDrawable iconPause;
 
     VideoControls(View root, PlaybackController controller, Listener listener) {
         this.controller = controller;
@@ -237,6 +261,7 @@ final class VideoControls implements View.OnClickListener, SeekBar.OnSeekBarChan
         frameReady = false;
         frameCovered = holdPreviousFrame;
         handler.removeCallbacks(firstFrameFallback);
+        firstFrameRetries = 0;
         posterItem = item;
         videoActive = video;
         tapLayer.setClickable(overlayEnabled && video);
@@ -449,6 +474,7 @@ final class VideoControls implements View.OnClickListener, SeekBar.OnSeekBarChan
 
     void release() {
         handler.removeCallbacks(hideRunnable);
+        handler.removeCallbacks(hideBadgeRunnable);
         handler.removeCallbacks(firstFrameFallback);
         seek.setOnSeekBarChangeListener(null);
     }
@@ -458,18 +484,17 @@ final class VideoControls implements View.OnClickListener, SeekBar.OnSeekBarChan
         badge.setVisibility(View.VISIBLE);
         // 播放中不常驻徽标，避免遮挡画面
         if (playing) {
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (playing) badge.setVisibility(View.GONE);
-                }
-            }, 1200L);
+            handler.removeCallbacks(hideBadgeRunnable);
+            handler.postDelayed(hideBadgeRunnable, 1200L);
         }
     }
 
     private void updatePlayIcon(boolean isPlaying) {
-        playButton.setImageDrawable(new IconDrawable(
-                isPlaying ? IconDrawable.PAUSE : IconDrawable.PLAY, textColor));
+        if (iconPlay == null) {
+            iconPlay = new IconDrawable(IconDrawable.PLAY, textColor);
+            iconPause = new IconDrawable(IconDrawable.PAUSE, textColor);
+        }
+        playButton.setImageDrawable(isPlaying ? iconPause : iconPlay);
     }
 
     private void setControlsVisible(boolean visible) {
@@ -485,12 +510,7 @@ final class VideoControls implements View.OnClickListener, SeekBar.OnSeekBarChan
             controls.setVisibility(View.VISIBLE);
             controls.animate().alpha(1f).setDuration(140L).withEndAction(null).start();
         } else {
-            controls.animate().alpha(0f).setDuration(160L).withEndAction(new Runnable() {
-                @Override
-                public void run() {
-                    if (!controlsVisible) controls.setVisibility(View.GONE);
-                }
-            }).start();
+            controls.animate().alpha(0f).setDuration(160L).withEndAction(fadeOutRunnable).start();
         }
         syncChip();
     }

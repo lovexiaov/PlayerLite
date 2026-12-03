@@ -12,7 +12,6 @@ import android.widget.TextView;
 import cn.lovexiaov.lite.player.R;
 import cn.lovexiaov.lite.player.core.data.ArtworkLoader;
 import cn.lovexiaov.lite.player.core.model.MediaItem;
-import cn.lovexiaov.lite.player.core.util.TimeFormatter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -128,7 +127,7 @@ public final class MediaAdapter extends BaseAdapter {
 
         holder.title.setText(item.getTitle());
         holder.subtitle.setText(item.getSubtitle());
-        holder.duration.setText(TimeFormatter.format(item.getDurationMs()));
+        holder.duration.setText(item.getDurationText());
         holder.title.setTextColor(isCurrent ? colorAccent : colorPrimary);
         holder.subtitle.setTextColor(colorSecondary);
         holder.playing.setVisibility(isPlaying ? View.VISIBLE : View.GONE);
@@ -140,7 +139,7 @@ public final class MediaAdapter extends BaseAdapter {
                 ? holder.title.getContext().getString(R.string.item_desc_playing,
                 item.getTitle())
                 : holder.title.getContext().getString(R.string.item_desc, item.getTitle(),
-                item.getSubtitle(), TimeFormatter.format(item.getDurationMs())));
+                item.getSubtitle(), item.getDurationText()));
         return view;
     }
 

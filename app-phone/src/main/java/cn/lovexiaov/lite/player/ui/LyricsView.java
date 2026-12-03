@@ -12,8 +12,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.OverScroller;
 
-import java.util.List;
-
 import cn.lovexiaov.lite.player.R;
 import cn.lovexiaov.lite.player.core.model.Lyrics;
 
@@ -79,6 +77,25 @@ public class LyricsView extends View {
 
     private int colorCurrent;
     private int colorNormal;
+
+    /**
+     * 文本的省略结果与宽度按「这一份歌词 + 当前宽度」缓存一次。
+     *
+     * <p>滚动逼近期间 onDraw 每帧都会进来，而可见行有近十行：每行做
+     * {@code TextUtils.ellipsize} + {@code measureText} 等于每帧二十次 JNI 字形测量。
+     * 歌词对象不可变、字号固定，只有宽度/方言档位变化才需要重算。
+     *
+     * <p>失效键里带上 inset 而不只是宽度：sw 档位变化时 Activity 不重建
+     *（manifest 声明了 configChanges），dimen 会变但宽度未必变。
+     */
+    private String[] cachedTexts = new String[0];
+    private float[] cachedWidths = new float[0];
+    private Lyrics cacheLyrics;
+    private int cacheWidth = -1;
+    private int cacheInset = -1;
+    private int cacheCount = -1;
+    private float cacheTextSize = -1f;
+    private boolean cachePlain;
 
     public LyricsView(Context context) {
         this(context, null);
@@ -172,6 +189,7 @@ public class LyricsView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (lyrics == null || lyrics.isEmpty()) return;
+        ensureTextCache();
 
         if (scroller.computeScrollOffset()) {
             offset = scroller.getCurrY();
@@ -189,49 +207,76 @@ public class LyricsView extends View {
         drawTimed(canvas);
     }
 
+    /** 只有歌词、宽度、尺寸档位或字号变化时才重新测量每一行。 */
+    private void ensureTextCache() {
+        int width = getWidth();
+        int inset = UiDimens.px(getContext(), R.dimen.lyrics_inset);
+        int count = plainMode ? lyrics.getPlainLines().size() : lyrics.getLines().size();
+        if (cacheLyrics == lyrics && cacheWidth == width && cacheInset == inset
+                && cacheCount == count && cacheTextSize == textSize && cachePlain == plainMode) {
+            return;
+        }
+        cacheLyrics = lyrics;
+        cacheWidth = width;
+        cacheInset = inset;
+        cacheCount = count;
+        cacheTextSize = textSize;
+        cachePlain = plainMode;
+
+        if (count != cachedTexts.length) {
+            cachedTexts = new String[count];
+            cachedWidths = new float[count];
+        }
+        int available = width - inset;
+        for (int i = 0; i < count; i++) {
+            String source = plainMode
+                    ? lyrics.getPlainLines().get(i)
+                    : lyrics.getLines().get(i).getText();
+            String text = ellipsize(source, available);
+            cachedTexts[i] = text;
+            cachedWidths[i] = text.length() == 0 ? 0f : paint.measureText(text);
+        }
+    }
+
     private void drawPlain(Canvas canvas) {
-        List<String> lines = lyrics.getPlainLines();
-        float y = getHeight() / 2f - (lines.size() - 1) * lineHeight / 2f;
+        int count = lyrics.getPlainLines().size();
+        float y = getHeight() / 2f - (count - 1) * lineHeight / 2f;
         paint.setColor(colorNormal);
-        for (int i = 0; i < lines.size(); i++) {
-            String text = ellipsize(lines.get(i));
+        for (int i = 0; i < count; i++) {
+            String text = cachedTexts[i];
             if (text.length() == 0) {
                 y += lineHeight;
                 continue;
             }
-            canvas.drawText(text, (getWidth() - measure(text)) / 2f, y, paint);
+            canvas.drawText(text, (getWidth() - cachedWidths[i]) / 2f, y, paint);
             y += lineHeight;
         }
     }
 
     private void drawTimed(Canvas canvas) {
-        List<Lyrics.Line> lines = lyrics.getLines();
+        int count = lyrics.getLines().size();
         float focusY = getHeight() * FOCUS_RATIO;
         float top = focusY - offset;
         int first = (int) Math.floor((offset - focusY) / lineHeight) - 1;
         if (first < 0) first = 0;
-        for (int i = first; i < lines.size(); i++) {
+        for (int i = first; i < count; i++) {
             float y = top + i * lineHeight;
             if (y < -lineHeight || y > getHeight() + lineHeight) continue;
             boolean current = i == currentIndex;
             paint.setColor(current ? colorCurrent : colorNormal);
-            String text = ellipsize(lines.get(i).getText());
+            String text = cachedTexts[i];
             if (text.length() == 0) continue;
-            canvas.drawText(text, (getWidth() - measure(text)) / 2f, y, paint);
+            canvas.drawText(text, (getWidth() - cachedWidths[i]) / 2f, y, paint);
         }
     }
 
-    private String ellipsize(String text) {
+    /** 可用宽度由调用方传入，避免每行都查一次资源表。 */
+    private String ellipsize(String text, int available) {
         if (text == null) return "";
         String trimmed = text.trim();
         if (trimmed.length() == 0) return "";
-        int available = getWidth() - UiDimens.px(getContext(), R.dimen.lyrics_inset);
         if (available <= 0) return trimmed;
         return TextUtils.ellipsize(trimmed, paint, available, TextUtils.TruncateAt.END).toString();
-    }
-
-    private float measure(String text) {
-        return paint.measureText(text);
     }
 
     /**

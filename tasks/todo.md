@@ -623,3 +623,30 @@
     - 远端核验：`gh api .../contents/README.md | base64 -d | tail` 显示末尾为「### 其他」三组（`raw.githubusercontent.com` 当前网络不通，curl 报 HTTP2 framing / empty reply，改用 API 通道验证）
   - Result: 通过。内容补上「为什么这些字段决定能不能定位」——片源编码格式、出现频率；以及「验证方式要可复现证据」，对应本项目「点了有反应漏掉看不见但点得到」的教训
   - Files: README.md
+
+- [x] Task 78: Android 4.4 低资源设备性能与资源占用优化
+  - Acceptance: 不牺牲功能、不破坏 UI 契约的前提下，消除每帧/每次滚动/每次状态通知上的重复分配与同步调用；构建与回归全绿
+  - 审计方式: 四路并行只读审计（内存与缓存链路 / 主线程与线程模型 / 绘制与布局层级 / 资源包体与启动），再逐条读源码核实。结论：位图采样、LruCache 按字节计数、负缓存 TTL、ViewHolder、切歌 generation 作废、Surface 常驻等已有设计写得好，不重复改
+  - 改动（12 项）:
+    - `LyricsView`: 文本省略结果与宽度按「歌词实例 + 宽度 + inset + 字号 + 模式」缓存，滚动逼近不再每帧 2×可见行数次 JNI 测量；inset 不再每行查资源表
+    - `MotifDrawable`: clip/stroke/ring 三条 Path 只在 bounds 变化时重建
+    - `MainActivity.updatePlayIcons`: 8 枚图标按实例缓存 + playing 去重（原本一次状态通知里调用三次、每次 new 4~6 个 Drawable）
+    - `VideoControls.updatePlayIcon`: PLAY/PAUSE 两枚缓存
+    - `CarMediaSession.update`: metaKey 用 StringBuilder 字段复用，省掉每 500ms 的 6 段拼接
+    - `MainActivity.onProgressChanged`: 时间文本格式化 3→1 次；总时长不变不 setText；新增 `updateCarSession(int,int)` 复用已取到的 position/duration，省两次同步 binder
+    - `VideoControls`: 首帧兜底轮询上限 30 次（12s）；hideBadge / fadeOut Runnable 提为字段
+    - `MainActivity.onDestroy`: 移除匿名全局布局监听；`controller.clearListener(this)` 无条件调用（新增条件摘除 API，避免旧页面误清新页面）
+    - `PlaybackController`: 三处 ERROR 从 `setState + 手动 onStateChanged` 改成一次 `notifyState`，修掉重复 Toast 与重复 UI 刷新
+    - `MediaScanner.deliverResult`: 去掉两份全量 ArrayList 复制，改 `unmodifiableList` 包装
+    - `LyricsLoader.readBytes`: ByteArrayOutputStream 按文件实际长度预分配
+    - `MediaItem`: 时长文本与分辨率标签按需缓存；三个 Adapter 改读缓存
+  - Verify:
+    - 构建：`assembleDebug` / `assembleRelease` / `lintVitalRelease` / `lintDebug` 全绿
+    - 包体：release arm64-v8a 从 21,019,299 → 21,020,142 字节（+843 B）；debug 包 +142KB 属未压缩 dex 差异，不进发布产物
+    - 冷启动：优化前 5 次 TotalTime 631/439/637/865/586ms，优化后 628/680/533/654/854ms，均值基本持平——本轮改的是滚动与状态更新开销，不是启动路径
+    - 像素对比：列表左栏差异 811/297,620 像素（0.27%，仅顶部计数文本区域）；播放页右栏上半（排除动态进度区）差异 2 像素
+    - 功能回归：注入同名 `.lrc` 后长行省略号与高亮正常；暂停/播放图标正确；`dumpsys media_session` 显示 state=2、position=15630、metadata=晴天/周杰伦；视频切 green→blue 连拍 6 帧 RGB 全为 (0,0,255)，无黑帧
+    - 失效路径：旋转与 `wm size 720x1280` 变更宽度后布局与歌词均正常；`LyricsView` 缓存键含 inset，覆盖 sw 档位变化但 Activity 不重建的情况
+  - Result: 通过。效果是「稳态运行时少分配」而非启动更快，已在 SPEC.md 写清约束与刻意不做的项
+  - 刻意不做（收益不抵风险）: inBitmap 复用 / 封面缓存调参 / setDataSource 与 VLC native 移 IO / 扫描分页 / HRTF assets 排除（AGP 7.4 对 AAR assets 无效）/ 降低标签 4MB 上限 / ViewStub 化 include（破坏 Surface 常驻契约）
+  - Files: LyricsView.java, MotifDrawable.java, MainActivity.java, VideoControls.java, CarMediaSession.java, PlaybackController.java, MediaScanner.java, LyricsLoader.java, MediaItem.java, MediaAdapter.java, VideoAdapter.java, FolderAdapter.java, SPEC.md

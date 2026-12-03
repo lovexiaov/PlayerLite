@@ -4,6 +4,8 @@ import android.content.ContentUris;
 import android.net.Uri;
 import android.provider.MediaStore;
 
+import cn.lovexiaov.lite.player.core.util.TimeFormatter;
+
 /**
  * 本地媒体条目的最小元数据集合。
  *
@@ -27,6 +29,15 @@ public final class MediaItem {
     private final int width;
     private final int height;
     private final String filePath;
+
+    /**
+     * 时长与分辨率标签由不可变字段派生，按需算一次后驻留。
+     *
+     * <p>列表快速滚动时一个可见行每次 bind 都会要这两个文本；放在条目上缓存，
+     * 让滚动路径只剩引用读取。多两个引用对几千首歌只是几十 KB。
+     */
+    private String durationText;
+    private String resolutionLabel;
 
     public MediaItem(long id, String title, String subtitle, int durationMs,
                      long dateAdded, boolean video, int width, int height) {
@@ -99,17 +110,26 @@ public final class MediaItem {
     /** 「720p」「1080p」；取不到尺寸返回空串，由调用方决定是否拼接。 */
     public String getResolutionLabel() {
         if (width <= 0 || height <= 0) return "";
-        int shortSide = Math.min(width, height);
-        int nearest = SHORT_SIDE_STEPS[0];
-        int bestDiff = Math.abs(shortSide - nearest);
-        for (int i = 1; i < SHORT_SIDE_STEPS.length; i++) {
-            int diff = Math.abs(shortSide - SHORT_SIDE_STEPS[i]);
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                nearest = SHORT_SIDE_STEPS[i];
+        if (resolutionLabel == null) {
+            int shortSide = Math.min(width, height);
+            int nearest = SHORT_SIDE_STEPS[0];
+            int bestDiff = Math.abs(shortSide - nearest);
+            for (int i = 1; i < SHORT_SIDE_STEPS.length; i++) {
+                int diff = Math.abs(shortSide - SHORT_SIDE_STEPS[i]);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    nearest = SHORT_SIDE_STEPS[i];
+                }
             }
+            resolutionLabel = nearest + "p";
         }
-        return nearest + "p";
+        return resolutionLabel;
+    }
+
+    /** 时长文本只由 durationMs 决定，缓存后在列表滚动路径上不再做字符串拼接。 */
+    public String getDurationText() {
+        if (durationText == null) durationText = TimeFormatter.format(durationMs);
+        return durationText;
     }
 
     /** 用 MediaStore 的 content Uri 播放，避免依赖可能被回收的文件路径。 */

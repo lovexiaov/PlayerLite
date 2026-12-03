@@ -38,6 +38,7 @@ public final class CarMediaSession {
     private final Context context;
     private MediaSession session;
     private String lastMetaKey = "";
+    private final StringBuilder metaKeyBuilder = new StringBuilder();
     private int lastPosition = -1;
     private State lastState = null;
 
@@ -133,8 +134,13 @@ public final class CarMediaSession {
                                     State state, int positionMs) {
         if (session == null) return;
 
-        String metaKey = title + "\n" + artist + "\n" + album + "\n"
-                + durationMs + "\n" + video + "\n" + (artwork != null);
+        // progress 每 500ms 会走到这里，元数据其实几秒才变一次。
+        // 用同一个 StringBuilder 拼键，避免每次 tick 都产生 6 段短命字符串。
+        metaKeyBuilder.setLength(0);
+        metaKeyBuilder.append(title).append('\n').append(artist).append('\n')
+                .append(album).append('\n').append(durationMs).append('\n')
+                .append(video).append('\n').append(artwork != null);
+        String metaKey = metaKeyBuilder.toString();
         if (!metaKey.equals(lastMetaKey)) {
             lastMetaKey = metaKey;
             MediaMetadataBuilder builder = new MediaMetadataBuilder(title, artist, album,

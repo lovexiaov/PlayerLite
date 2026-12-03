@@ -14,6 +14,7 @@
 - **封面尺寸是上限不是定值**：`cover_big`/`cover_land` 要按播放页视觉区实测高度收敛（`可用高度 - 2×inset`），低于 `player_cover_min`(72dp) 整块收起，否则小屏上封面会压住顶栏和歌名。
 - **`MediaPlayer` 的 stop/release 永不上主线程**：两者是同步 binder 调用，mediaserver 卡住（车机切音频路由、HAL 掉线）时 `release()` 会一直不返回 → 5 秒 ANR（实测栈 `playNext → play → releasePlayer → MediaPlayer.release → disconnect`）。做法：主线程只摘 `player` 引用，真正释放交给 `AppExecutor#recycle` 的独立单线程；不能复用 IO 线程，否则排队中的 `prepare` 一起被堵，换歌永远停在「准备中」。
 - **降级链失效必须留日志**：`VlcEngine.ensureLibVlc()` 早期静默吞 `Throwable`，结果在加载不了 libVLC 的机器上只剩一句「播放失败」，连是解码不支持还是 so 加载失败都分不清。现在 `Log.w` 带堆栈。
+- **性能按「每次滚动 / 每次状态通知的分配与 JNI 调用数」衡量**：4.4 车机小堆慢 CPU，Dalvik GC pause 就是可见卡顿。`LyricsView` 文本省略与宽度测量按「歌词实例 + 宽度 + inset + 字号」缓存（声明了 configChanges，sw 档位变化时 Activity 不重建，缓存键**必须含 inset**）；`MotifDrawable` 三条 Path 只随 bounds 重建；传输图标按实例复用；进度链同一对时间文本只格式化一次、总时长不变不 setText；`updateCarSession(int,int)` 复用进度回调已取到的 position/duration（同步 binder）；错误统一一次 `notifyState(ERROR,msg)`，否则两次 Toast。进程级控制器的 listener 用 `clearListener(who)` 条件摘除——旧 Activity 的 onDestroy 可能晚于新 Activity 的 onCreate，无条件置空会误清新页面。刻意不做：inBitmap 复用、扫描分页、setDataSource/VLC native 移 IO、ViewStub 化 include（破坏 Surface 常驻契约）——收益不抵风险，详见 SPEC.md「Performance（低资源设备）」。
 
 ## 架构要点
 

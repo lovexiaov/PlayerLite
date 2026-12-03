@@ -326,7 +326,11 @@ public final class LyricsLoader {
                 in = new FileInputStream(candidate.file);
             }
             if (in == null) return null;
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            // 歌词文件通常只有几 KB，按实际长度预分配，避免 32B 起步反复扩容拷贝
+            long fileLen = candidate.file != null ? candidate.file.length() : 0L;
+            int initial = fileLen > 0L && fileLen <= MAX_LYRICS_BYTES
+                    ? (int) fileLen : 8192;
+            ByteArrayOutputStream out = new ByteArrayOutputStream(initial);
             byte[] buffer = new byte[8192];
             int read;
             int total = 0;

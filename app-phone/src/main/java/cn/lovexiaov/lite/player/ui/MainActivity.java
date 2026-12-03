@@ -199,6 +199,34 @@ public class MainActivity extends Activity implements
 
     private float density;
 
+    /**
+     * 传输控制图标按状态复用。
+     *
+     * <p>一次状态通知里 updatePlayIcons 会被三处调用，原先每处都新建
+     * 4~6 个 IconDrawable（每个含 Path + Paint）；播放/暂停翻转时才需要换图。
+     */
+    private IconDrawable iconPlayDark;
+    private IconDrawable iconPauseDark;
+    private IconDrawable iconPlayLight;
+    private IconDrawable iconPauseLight;
+    private IconDrawable iconPrevDark;
+    private IconDrawable iconNextDark;
+    private IconDrawable iconNextLight;
+    private Boolean lastPlayIconsPlaying;
+
+    /** 总时长文本只在数值变化时重设，避免每 500ms 触发一次 TextView 重绘。 */
+    private int lastDurationTextMs = -1;
+
+    /** 全局布局监听持有 Activity，必须显式移除；VideoStageHost 那个已自行对称清理。 */
+    private final ViewTreeObserver.OnGlobalLayoutListener globalLayoutListener =
+            new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    applySplit();
+                    updatePlayerCoverSize(isLandscape());
+                }
+            };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -269,14 +297,7 @@ public class MainActivity extends Activity implements
 
         // 分栏宽度只能在实测到根布局宽度之后才能算：拿到尺寸就立即补一次，
         // 之后每次尺寸变化（状态栏显隐、分屏、旋转）都会再进来一次。
-        root.getViewTreeObserver().addOnGlobalLayoutListener(
-                new ViewTreeObserver.OnGlobalLayoutListener() {
-                    @Override
-                    public void onGlobalLayout() {
-                        applySplit();
-                        updatePlayerCoverSize(isLandscape());
-                    }
-                });
+        root.getViewTreeObserver().addOnGlobalLayoutListener(globalLayoutListener);
 
         // 重建后恢复进度：这里只注入位置，真正的 seek 交给控制器在 Surface 重绑后执行。
         // 在 onCreate 直接 seek 是无效的——新 Surface 尚未创建，seek 作用不到视频轨，
@@ -341,8 +362,16 @@ public class MainActivity extends Activity implements
 
     @Override
     protected void onDestroy() {
+        if (root != null) {
+            ViewTreeObserver observer = root.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnGlobalLayoutListener(globalLayoutListener);
+        }
         if (stageHost != null) stageHost.release();
         if (carKeys != null) carKeys.setListener(null);
+        // 控制器与车机按键是进程级单例：旧 Activity 必须无条件摘掉自己，
+        // 否则系统回收重建后旧页面仍每 500ms 收到进度回调并操作已失效的 View。
+        // clearListener 只清「仍是自己」的那一份，避免旧 onDestroy 晚于新 onCreate 时误清新页面。
+        if (controller != null) controller.clearListener(this);
         // 旋转不停止播放、也不断开车机 Session：只有真正退出界面才释放
         if (isFinishing()) {
             if (legacyMediaReceiver) {
@@ -354,7 +383,6 @@ public class MainActivity extends Activity implements
                 legacyMediaReceiver = false;
             }
             if (carSession != null) carSession.close();
-            controller.setListener(null);
             controller.stop();
         }
         super.onDestroy();
@@ -1583,22 +1611,28 @@ public class MainActivity extends Activity implements
         if (playerSeek.getMax() != totalSeconds) {
             playerSeek.setMax(totalSeconds);
         }
+        // 一条进度里有三处要用同一对时间文本，只格式化一次
+        String positionText = TimeFormatter.format(position);
+        String totalText = TimeFormatter.format(total);
         if (!seekDragging) {
             playerSeek.setProgress(Math.max(0, Math.min(position / 1000, totalSeconds)));
-            playerPosition.setText(TimeFormatter.format(position));
+            playerPosition.setText(positionText);
         }
-        playerDuration.setText(TimeFormatter.format(total));
+        if (lastDurationTextMs != total) {
+            playerDuration.setText(totalText);
+            lastDurationTextMs = total;
+        }
 
         if (miniTime != null) {
-            miniTime.setText(getString(R.string.time_pair, TimeFormatter.format(position),
-                    TimeFormatter.format(total)));
+            miniTime.setText(getString(R.string.time_pair, positionText, totalText));
             applyMiniProgress(total > 0 ? (float) position / total : 0f);
         }
         if (playerLyrics != null && currentLyrics != null) {
             playerLyrics.setPosition(position);
         }
         stageHost.onProgress(position, total);
-        updateCarSession();
+        // 进度回调已经拿到这两个值，别再向控制器要一次（同步 binder 调用）
+        updateCarSession(position, total);
     }
 
     @Override
@@ -1615,25 +1649,36 @@ public class MainActivity extends Activity implements
 
     private void updatePlayIcons(PlaybackController.State state) {
         boolean playing = state == PlaybackController.State.PLAYING;
-        int onDark = color(R.color.stage_text);
-        btnPlay.setImageDrawable(new IconDrawable(
-                playing ? IconDrawable.PAUSE : IconDrawable.PLAY, onDark));
+        if (iconPlayDark == null) {
+            int onDark = color(R.color.stage_text);
+            int onLight = color(R.color.text_primary);
+            iconPlayDark = new IconDrawable(IconDrawable.PLAY, onDark);
+            iconPauseDark = new IconDrawable(IconDrawable.PAUSE, onDark);
+            iconPlayLight = new IconDrawable(IconDrawable.PLAY, onLight);
+            iconPauseLight = new IconDrawable(IconDrawable.PAUSE, onLight);
+            iconPrevDark = new IconDrawable(IconDrawable.PREV, onDark);
+            iconNextDark = new IconDrawable(IconDrawable.NEXT, onDark);
+            iconNextLight = new IconDrawable(IconDrawable.NEXT, onLight);
+        }
+        // 一次状态通知里这里会被调用三次（播放页 / 迷你条 / onStateChanged 兜底）
+        if (lastPlayIconsPlaying != null
+                && lastPlayIconsPlaying.booleanValue() == playing) return;
+        lastPlayIconsPlaying = playing;
+
+        btnPlay.setImageDrawable(playing ? iconPauseDark : iconPlayDark);
         btnPlay.setContentDescription(getString(playing ? R.string.action_pause
                 : R.string.action_play));
         if (miniPlay != null) {
-            miniPlay.setImageDrawable(new IconDrawable(
-                    playing ? IconDrawable.PAUSE : IconDrawable.PLAY,
-                    color(R.color.text_primary)));
+            miniPlay.setImageDrawable(playing ? iconPauseLight : iconPlayLight);
             miniPlay.setContentDescription(getString(playing ? R.string.action_pause
                     : R.string.action_play));
         }
         if (miniNext != null) {
-            miniNext.setImageDrawable(new IconDrawable(IconDrawable.NEXT,
-                    color(R.color.text_primary)));
+            miniNext.setImageDrawable(iconNextLight);
             miniNext.setContentDescription(getString(R.string.action_next));
         }
-        btnPrev.setImageDrawable(new IconDrawable(IconDrawable.PREV, onDark));
-        btnNext.setImageDrawable(new IconDrawable(IconDrawable.NEXT, onDark));
+        btnPrev.setImageDrawable(iconPrevDark);
+        btnNext.setImageDrawable(iconNextDark);
     }
 
     /**
@@ -1851,6 +1896,11 @@ public class MainActivity extends Activity implements
 
     /** 把当前条目、状态、进度同步给车机屏幕；元数据与进度在 Session 内部有节流。 */
     private void updateCarSession() {
+        updateCarSession(-1, -1);
+    }
+
+    /** 进度回调里已有现成数值，传下来省掉两次同步 binder 查询。 */
+    private void updateCarSession(int positionMs, int durationMs) {
         if (carSession == null) return;
         MediaItem item = controller.getCurrentItem();
         String title = item == null ? "" : displayTitle(item);
@@ -1858,8 +1908,10 @@ public class MainActivity extends Activity implements
         String album = item == null || currentMeta == null ? "" : currentMeta.getAlbum();
         Bitmap artwork = artworkEnabled && item != null
                 ? artworkLoader.cached(item, playerArtPx) : null;
+        int position = positionMs >= 0 ? positionMs : controller.getPosition();
+        int total = durationMs > 0 ? durationMs : currentTotalMs();
         carSession.update(title, artist, album, item != null && item.isVideo(),
-                currentTotalMs(), artwork, controller.getState(), controller.getPosition());
+                total, artwork, controller.getState(), position);
     }
 
     /** 状态变化写入无障碍播报，不只靠视觉变化。 */

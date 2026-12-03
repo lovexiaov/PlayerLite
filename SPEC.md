@@ -364,6 +364,32 @@ public final class MediaScanner {
 }
 ```
 
+## Performance（低资源设备）
+
+minSdk 19 的目标机型是 2018 款车机（小堆、慢 CPU、4.4 的 Dalvik/早期 ART）。下面的约束按「一次滚动 / 一次状态变化会产生多少次分配与 JNI 调用」来衡量，而不是只看功能是否跑通。
+
+| 区域 | 约束 | 实现 |
+| --- | --- | --- |
+| 歌词绘制 | 滚动逼近期间 `onDraw` 每帧都会进来；文本省略与宽度测量**不得**每行重算。缓存键必须包含歌词实例、View 宽度、inset、字号与是否纯文本——声明了 `configChanges`，sw 档位变化时 Activity 不重建 | `LyricsView#ensureTextCache()` |
+| 自绘封面 | `Path.reset()/addRoundRect()` 不得在 `draw()` 每帧执行；只在 bounds 变化时重建 | `MotifDrawable#rebuildPaths()` |
+| 状态图标 | 一次状态通知里 `updatePlayIcons` 会被三处调用；传输图标按实例缓存，只在播放/暂停翻转时换图 | `MainActivity` 的 `icon*` 字段 |
+| 进度回调 | 500ms 一次，同一对时间文本只格式化一次；总时长不变不 `setText`；已取得的 position/duration 不再向控制器重复查询（同步 binder） | `MainActivity#onProgressChanged()` / `updateCarSession(int,int)` |
+| 车机 Session | 元数据键用可复用 `StringBuilder` 拼装，避免每个 tick 产生 6 段短命字符串；900ms 进度节流保持不变 | `CarMediaSession#metaKeyBuilder` |
+| 错误通知 | `setState(ERROR)` 后再手动 `onStateChanged(msg)` 会产生两次 UI 刷新与两次 Toast；统一走一次 `notifyState(ERROR, msg)` | `PlaybackController` 三处错误分支 |
+| 生命周期 | 注册进父 View 的全局布局监听必须对称移除；进程级控制器的 listener 用 `clearListener(who)` 条件摘除，避免旧 Activity 的 `onDestroy` 晚于新 Activity 的 `onCreate` 时误清新页面 | `MainActivity#onDestroy()` |
+| 扫描交付 | 扫描结果不再全量复制两份 `ArrayList` 给调用方，用 `unmodifiableList` 包一层防止污染缓存 | `MediaScanner#deliverResult()` |
+| 列表绑定 | `TimeFormatter.format(duration)` 与分辨率标签由不可变字段派生，在 `MediaItem` 上按需缓存；无障碍文案仍每次按当前语言生成 | `MediaItem#getDurationText()` / `getResolutionLabel()` |
+| 延时任务 | 控制层的徽标隐藏、淡出结束用复用 Runnable；首帧兜底轮询上限 30 次（12s），避免异常片源永久 400ms 一次 binder 查询 | `VideoControls` |
+
+**刻意不做**（收益不抵风险，改动前需重新论证）：
+
+- `inBitmap` 复用与封面缓存调参：现有 `inJustDecodeBounds` + `inSampleSize` + 按字节计数的 LruCache + 负缓存已覆盖主要收益；4.4 上 `inBitmap` 的尺寸匹配复杂，调低上限会增加回滚时的重复解码
+- 把 `MediaPlayer.setDataSource` / libVLC native 调用搬进 IO 线程：涉及 Surface 绑定竞争与 `ParcelFileDescriptor` 生命周期，风险高于收益
+- 扫描分页 / 流式加载：会破坏随机播放、fast scroll 与文件夹公共祖先计算
+- `packagingOptions.exclude 'assets/hrtfs/**'`：AGP 7.4 下对 AAR assets 无效（已验证）
+- 降低标签解析器的 4MB 上限：可能吞掉超长内嵌歌词
+- 把 `<include>` 换成 `ViewStub`：会破坏 SurfaceView 常驻窗口的契约，切全屏必然重新 seek
+
 ## Testing Strategy
 
 - 主验证：`./gradlew clean assembleDebug` 必须成功产出 APK。

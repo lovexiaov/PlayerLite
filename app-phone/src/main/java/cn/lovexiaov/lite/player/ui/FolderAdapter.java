@@ -11,7 +11,6 @@ import android.widget.TextView;
 
 import cn.lovexiaov.lite.player.R;
 import cn.lovexiaov.lite.player.core.model.MediaItem;
-import cn.lovexiaov.lite.player.core.util.TimeFormatter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -249,7 +248,7 @@ public final class FolderAdapter extends BaseAdapter {
             subtitle = subdir + " · " + subtitle;
         }
         holder.subtitle.setText(subtitle);
-        holder.duration.setText(TimeFormatter.format(item.getDurationMs()));
+        holder.duration.setText(item.getDurationText());
         holder.duration.setTextColor(colorTertiary);
         holder.playing.setVisibility(isPlaying ? View.VISIBLE : View.GONE);
         holder.divider.setBackgroundColor(colorDivider);
@@ -258,7 +257,7 @@ public final class FolderAdapter extends BaseAdapter {
         convertView.setContentDescription(isPlaying
                 ? context.getString(R.string.item_desc_playing, item.getTitle())
                 : context.getString(R.string.item_desc, item.getTitle(),
-                holder.subtitle.getText(), TimeFormatter.format(item.getDurationMs())));
+                holder.subtitle.getText(), item.getDurationText()));
         return convertView;
     }
 

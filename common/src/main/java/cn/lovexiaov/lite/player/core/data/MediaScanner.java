@@ -9,6 +9,7 @@ import cn.lovexiaov.lite.player.core.manager.AppExecutor;
 import cn.lovexiaov.lite.player.core.model.MediaItem;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -113,7 +114,12 @@ public final class MediaScanner {
             @Override
             public void run() {
                 if (callback == null || currentGeneration != generation.get()) return;
-                callback.onScanResult(new ArrayList<MediaItem>(audio), new ArrayList<MediaItem>(video));
+                // 缓存里的列表本来就只读使用（接收方只做 clear+addAll），
+                // 没必要在交付时再全量复制一遍——几千首歌时那两份拷贝就是一次 GC 峰值。
+                // 用 unmodifiableList 包一层，防止将来调用方误改污染缓存。
+                callback.onScanResult(
+                        Collections.unmodifiableList(audio),
+                        Collections.unmodifiableList(video));
             }
         });
     }

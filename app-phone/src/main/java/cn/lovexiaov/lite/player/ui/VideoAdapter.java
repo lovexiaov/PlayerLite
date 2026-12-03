@@ -11,7 +11,6 @@ import android.widget.TextView;
 import cn.lovexiaov.lite.player.R;
 import cn.lovexiaov.lite.player.core.data.ArtworkLoader;
 import cn.lovexiaov.lite.player.core.model.MediaItem;
-import cn.lovexiaov.lite.player.core.util.TimeFormatter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -119,7 +118,7 @@ public final class VideoAdapter extends BaseAdapter {
         holder.subtitle.setText(resolution.isEmpty()
                 ? item.getSubtitle()
                 : holder.subtitle.getContext().getString(R.string.video_meta, resolution));
-        holder.duration.setText(TimeFormatter.format(item.getDurationMs()));
+        holder.duration.setText(item.getDurationText());
         holder.title.setTextColor(isCurrent ? colorPlaying : colorTitle);
         holder.subtitle.setTextColor(colorSubtitle);
         // 竖条标记「已载入」而不是「正在播」：暂停或播完后这一行仍是当前项，
@@ -130,7 +129,7 @@ public final class VideoAdapter extends BaseAdapter {
         view.setContentDescription(isPlaying
                 ? holder.title.getContext().getString(R.string.item_desc_playing, item.getTitle())
                 : holder.title.getContext().getString(R.string.item_desc, item.getTitle(),
-                holder.subtitle.getText(), TimeFormatter.format(item.getDurationMs())));
+                holder.subtitle.getText(), item.getDurationText()));
         return view;
     }
 

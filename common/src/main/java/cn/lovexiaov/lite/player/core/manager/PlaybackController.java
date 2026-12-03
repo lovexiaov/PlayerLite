@@ -399,9 +399,10 @@ public final class PlaybackController {
         if (!vlcEngine.isAvailable()) {
             // so 加载不了（ABI 不匹配、系统限制）：退回原有错误路径，不要让应用闪退
             usingVlc = false;
-            setState(State.ERROR);
+            // 只通知一次：setState 会先发一条无文案的 ERROR，再手动发一条带文案的，
+            // UI 因此刷新两遍并把错误 Toast 弹两次
             releasePlayer();
-            if (listener != null) listener.onStateChanged(state, "本机无法加载软件解码器");
+            notifyState(State.ERROR, "本机无法加载软件解码器");
             return;
         }
 
@@ -449,9 +450,8 @@ public final class PlaybackController {
             public void onError(String message) {
                 if (currentGeneration != generation) return;
                 lastErrorDetail = message;
-                setState(State.ERROR);
                 releasePlayer();
-                if (listener != null) listener.onStateChanged(state, message);
+                notifyState(State.ERROR, message);
             }
         });
         vlcEngine.play(item.getContentUri(), surfaceHolder, startMs);
@@ -819,9 +819,8 @@ public final class PlaybackController {
             public void run() {
                 if (!isCurrent(currentGeneration, mediaPlayer)) return;
                 lastErrorDetail = detail;
-                setState(State.ERROR);
                 releasePlayer();
-                if (listener != null) listener.onStateChanged(state, message);
+                notifyState(State.ERROR, message);
             }
         });
     }
@@ -875,6 +874,16 @@ public final class PlaybackController {
     private void setState(State newState) {
         state = newState;
         notifyState(newState, null);
+    }
+
+    /**
+     * 只摘掉自己登记的监听。
+     *
+     * <p>系统回收后旧 Activity 的 onDestroy 可能晚于新 Activity 的 onCreate；
+     * 无条件 setListener(null) 会把新页面刚登记的回调一起清掉。
+     */
+    public void clearListener(Listener who) {
+        if (listener == who) listener = null;
     }
 
     private void notifyState(State newState, String message) {
