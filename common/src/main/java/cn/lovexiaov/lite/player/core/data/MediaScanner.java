@@ -11,6 +11,7 @@ import cn.lovexiaov.lite.player.core.model.MediaItem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -37,6 +38,7 @@ public final class MediaScanner {
             MediaStore.MediaColumns.TITLE,
             MediaStore.MediaColumns.DATE_ADDED,
             MediaStore.MediaColumns.DATA,
+            MediaStore.MediaColumns.MIME_TYPE,
             MediaStore.Audio.AudioColumns.DURATION,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM
@@ -53,6 +55,32 @@ public final class MediaScanner {
     };
 
     private static final String SORT_ORDER = MediaStore.MediaColumns.DATE_ADDED + " DESC";
+
+    /**
+     * 部分机型（含 ColorOS）会把带音轨的视频文件也索引进 Audio 表，
+     * 且 MIME 记为 audio/*，单靠 MediaStore 的表分类挡不住；
+     * 扫描音频时按文件后缀 + MIME 双重兜底剔除。
+     */
+    private static final String[] VIDEO_SUFFIXES = {
+            ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v",
+            ".3gp", ".3g2", ".mpg", ".mpeg", ".ts", ".m2ts", ".vob", ".rmvb",
+            ".rm", ".asf", ".f4v", ".mts", ".ogv", ".divx", ".m2v"
+    };
+
+    /** 纯 JVM 可测：仅依赖字符串，不触碰 Android 类。 */
+    static boolean isVideoFile(String path) {
+        if (path == null) return false;
+        String lower = path.toLowerCase(Locale.ROOT);
+        for (String suffix : VIDEO_SUFFIXES) {
+            if (lower.endsWith(suffix)) return true;
+        }
+        return false;
+    }
+
+    /** MIME 兜底：有些条目拿不到 DATA 路径，但 MIME 明确标成 video/*。 */
+    static boolean isVideoMime(String mime) {
+        return mime != null && mime.toLowerCase(Locale.ROOT).startsWith("video/");
+    }
 
     private static MediaScanner instance;
 
@@ -145,6 +173,7 @@ public final class MediaScanner {
             int titleIndex = cursor.getColumnIndex(MediaStore.MediaColumns.TITLE);
             int dateIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED);
             int dataIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DATA);
+            int mimeIndex = cursor.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE);
             int durationIndex = cursor.getColumnIndex(MediaStore.Audio.AudioColumns.DURATION);
             int widthIndex = cursor.getColumnIndex(MediaStore.MediaColumns.WIDTH);
             int heightIndex = cursor.getColumnIndex(MediaStore.MediaColumns.HEIGHT);
@@ -153,6 +182,14 @@ public final class MediaScanner {
 
             while (cursor.moveToNext()) {
                 if (idIndex < 0) continue;
+                String path = dataIndex >= 0 ? cursor.getString(dataIndex) : null;
+                // 有些机型把带音轨的视频也塞进 Audio 表且标成 audio/*，
+                // 单靠表分类挡不住；后缀 + MIME 双保险，避免视频混进音乐列表。
+                if (!video) {
+                    if (isVideoFile(path)) continue;
+                    String mime = mimeIndex >= 0 ? cursor.getString(mimeIndex) : null;
+                    if (isVideoMime(mime)) continue;
+                }
                 long id = cursor.getLong(idIndex);
                 String title = titleIndex >= 0 ? cursor.getString(titleIndex) : null;
                 if (title == null || title.trim().isEmpty()) title = "未知标题";
