@@ -6,7 +6,6 @@ import android.graphics.Paint;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.AttributeSet;
-import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -103,11 +102,13 @@ public class LyricsView extends View {
 
     public LyricsView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15f,
-                getResources().getDisplayMetrics());
+        // 从尺寸资源读取：车机档的 fontScale 已由 MainActivity.attachBaseContext 应用，
+        // getDimension 会把它算进去，无需在这里重复放大。
+        textSize = getResources().getDimension(R.dimen.lyrics_text_size);
         paint.setTextSize(textSize);
         paint.setTextAlign(Paint.Align.LEFT);
-        lineHeight = textSize * 1.75f;
+        // 行距放宽：原来 1.75 倍偏紧凑，中文歌词上下笔画容易挨在一起。
+        lineHeight = textSize * 2f;
         colorCurrent = getResources().getColor(R.color.stage_text);
         colorNormal = 0x66F2F2F7;
 

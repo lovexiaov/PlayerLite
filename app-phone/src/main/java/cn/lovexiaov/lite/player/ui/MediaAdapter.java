@@ -11,10 +11,14 @@ import android.widget.TextView;
 
 import cn.lovexiaov.lite.player.R;
 import cn.lovexiaov.lite.player.core.data.ArtworkLoader;
+import cn.lovexiaov.lite.player.core.data.SongMetaStore;
+import cn.lovexiaov.lite.player.core.model.SongMeta;
 import cn.lovexiaov.lite.player.core.model.MediaItem;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 音乐列表适配器：64dp 行 + 48dp 封面 + 标题/副标题/时长。
@@ -38,6 +42,15 @@ public final class MediaAdapter extends BaseAdapter {
     private final int colorPlayingIcon;
     private final int artPx;
     private final ArtworkLoader artworkLoader;
+    private final SongMetaStore metaStore;
+
+    /**
+     * 从文件标签读出的正确标题/副标题。系统媒体库的 TITLE / ARTIST / ALBUM 对部分
+     * 中文歌是乱码（拷进车机时抄错了编码），而播放器自己读标签的解码是对的，
+     * 播放页就正常。这里沿用同一条读取链路，把正确文字回填到列表。
+     * 只存两个字符串，937 首歌也就几十 KB，滚过一遍后不必再读。
+     */
+    private final Map<Long, String[]> labelCache = new HashMap<Long, String[]>();
 
     private List<MediaItem> items = new ArrayList<MediaItem>();
     private long currentId = -1L;
@@ -55,6 +68,7 @@ public final class MediaAdapter extends BaseAdapter {
         this.colorPlayingIcon = context.getResources().getColor(R.color.accent);
         this.artPx = context.getResources().getDimensionPixelSize(R.dimen.cover_row);
         this.artworkLoader = ArtworkLoader.getInstance(context);
+        this.metaStore = SongMetaStore.getInstance(context);
     }
 
     public void setItems(List<MediaItem> items) {
@@ -99,6 +113,7 @@ public final class MediaAdapter extends BaseAdapter {
         if (view == null) {
             view = inflater.inflate(R.layout.item_media, parent, false);
             holder = new ViewHolder();
+            holder.row = view;
             holder.art = view.findViewById(R.id.itemArt);
             holder.title = (TextView) view.findViewById(R.id.itemTitle);
             holder.subtitle = (TextView) view.findViewById(R.id.itemSubtitle);
@@ -125,8 +140,14 @@ public final class MediaAdapter extends BaseAdapter {
         boolean isCurrent = item.getId() == currentId;
         boolean isPlaying = isCurrent && playing;
 
-        holder.title.setText(item.getTitle());
-        holder.subtitle.setText(item.getSubtitle());
+        // 优先用文件标签里的正确标题/副标题；没读出来前先用媒体库那行兜底，并后台去读。
+        String[] labels = labelCache.get(item.getId());
+        if (labels == null) {
+            labels = new String[]{item.getTitle(), item.getSubtitle()};
+            loadCorrectLabels(item, holder);
+        }
+        holder.title.setText(labels[0]);
+        holder.subtitle.setText(labels[1]);
         holder.duration.setText(item.getDurationText());
         holder.title.setTextColor(isCurrent ? colorAccent : colorPrimary);
         holder.subtitle.setTextColor(colorSecondary);
@@ -135,12 +156,52 @@ public final class MediaAdapter extends BaseAdapter {
         view.setBackgroundColor(isPlaying ? colorAccentBg : colorSurface);
         bindArtwork(holder, item, isCurrent ? colorAccent : 0);
 
-        view.setContentDescription(isPlaying
-                ? holder.title.getContext().getString(R.string.item_desc_playing,
-                item.getTitle())
-                : holder.title.getContext().getString(R.string.item_desc, item.getTitle(),
-                item.getSubtitle(), item.getDurationText()));
+        bindContentDescription(holder, item, labels);
         return view;
+    }
+
+    /** 后台读文件标签里的标题/歌手·专辑；读一首回填一首，不阻塞列表滚动。 */
+    private void loadCorrectLabels(final MediaItem item, final ViewHolder holder) {
+        metaStore.load(item, new SongMetaStore.Callback() {
+            @Override
+            public void onMeta(MediaItem loaded, SongMeta meta) {
+                if (meta == null) return;
+                String title = meta.getTitle();
+                String subtitle = buildSubtitle(meta);
+                // 没有任何有效标签也标记一次，避免列表滚动时反复触发回调
+                // （metaStore 内部虽有缓存，但回调本身就是不必要的开销）。
+                String[] labels = new String[]{
+                        title.length() > 0 ? title : loaded.getTitle(),
+                        subtitle.length() > 0 ? subtitle : loaded.getSubtitle()};
+                labelCache.put(loaded.getId(), labels);
+                // 行可能已被滚走或复用给另一首歌，只更新仍绑定着这首歌的那一行
+                if (holder.boundId == loaded.getId()) {
+                    holder.title.setText(labels[0]);
+                    holder.subtitle.setText(labels[1]);
+                    bindContentDescription(holder, loaded, labels);
+                }
+            }
+        });
+    }
+
+    /** 文件标签里的「歌手 · 专辑」，和播放页副标题同一口径。 */
+    private static String buildSubtitle(SongMeta meta) {
+        StringBuilder sb = new StringBuilder();
+        if (meta.getArtist().length() > 0) sb.append(meta.getArtist());
+        if (meta.getAlbum().length() > 0) {
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(meta.getAlbum());
+        }
+        return sb.toString();
+    }
+
+    /** 无障碍描述也用当前显示的标题，TalkBack 读到的和看到的一致。 */
+    private void bindContentDescription(ViewHolder holder, MediaItem item, String[] labels) {
+        boolean isPlaying = holder.boundId == currentId && playing;
+        holder.row.setContentDescription(isPlaying
+                ? holder.row.getContext().getString(R.string.item_desc_playing, labels[0])
+                : holder.row.getContext().getString(R.string.item_desc, labels[0],
+                labels[1], item.getDurationText()));
     }
 
     /** 有缓存封面就直接画，没有就先画几何封面再去取；取不到就一直是几何封面。 */
@@ -178,6 +239,7 @@ public final class MediaAdapter extends BaseAdapter {
     }
 
     private static final class ViewHolder {
+        View row;
         View art;
         TextView title;
         TextView subtitle;

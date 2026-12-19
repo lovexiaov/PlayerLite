@@ -70,6 +70,11 @@ public class MainActivity extends Activity implements
     private static final int REQUEST_READ_STORAGE = 1001;
     private static final int REQUEST_ALL_FILES_ACCESS = 1002;
 
+    /** 存储广播来得很密（系统按文件逐个发索引完成事件），合并到最后一笔之后再扫。 */
+    private static final long MEDIA_CHANGE_DEBOUNCE_MS = 4000L;
+    /** 扫描回调异常丢失时的兜底，避免界面永久停在「正在扫描…」。 */
+    private static final long SCAN_TIMEOUT_MS = 15000L;
+
     private static final int PAGE_BROWSE = 0;
     private static final int PAGE_PLAYER = 1;
 
@@ -111,11 +116,11 @@ public class MainActivity extends Activity implements
     private ImageButton btnPlay;
     private ImageButton btnPrev;
     private ImageButton btnNext;
+    private ImageButton btnShuffle;
+    private ImageButton btnRepeat;
     private ImageButton btnPlayerMore;
 
     /** 播放页「更多」菜单项 id：与长按/无障碍无关，只是 PopupMenu 的本地序号 */
-    private static final int MENU_SHUFFLE = 1;
-    private static final int MENU_REPEAT = 2;
     private static final int MENU_META = 3;
 
     private View miniCover;
@@ -195,6 +200,28 @@ public class MainActivity extends Activity implements
     private boolean scanned;
     private boolean permissionDenied;
     private boolean scanRequested;
+    /** 最近一次扫描失败或超时；交给 updateEmptyState 统一呈现，避免文案被覆盖。 */
+    private boolean scanFailed;
+
+    private final Runnable deferredRescan = new Runnable() {
+        @Override
+        public void run() {
+            if (hasStoragePermission()) startScan(true);
+        }
+    };
+
+    private final Runnable scanTimeout = new Runnable() {
+        @Override
+        public void run() {
+            if (!scanning) return;
+            // 不清空已有列表：上一次成功扫描的数据仍然可信，只是这次的回调没回来。
+            scanning = false;
+            scanRequested = false;
+            scanFailed = true;
+            updateCounts();
+            updateEmptyState();
+        }
+    };
 
     private long boundCurrentId = -1L;
     private boolean boundPlaying;
@@ -396,6 +423,10 @@ public class MainActivity extends Activity implements
         // clearListener 只清「仍是自己」的那一份，避免旧 onDestroy 晚于新 onCreate 时误清新页面。
         if (controller != null) controller.clearListener(this);
         if (mediaMountReceiver != null) mediaMountReceiver.unregister(this);
+        if (root != null) {
+            root.removeCallbacks(deferredRescan);
+            root.removeCallbacks(scanTimeout);
+        }
         // 旋转不停止播放、也不断开车机 Session：只有真正退出界面才释放
         if (isFinishing()) {
             if (legacyMediaReceiver) {
@@ -436,6 +467,8 @@ public class MainActivity extends Activity implements
         btnPlay = (ImageButton) findViewById(R.id.btnPlay);
         btnPrev = (ImageButton) findViewById(R.id.btnPrev);
         btnNext = (ImageButton) findViewById(R.id.btnNext);
+        btnShuffle = (ImageButton) findViewById(R.id.btnShuffle);
+        btnRepeat = (ImageButton) findViewById(R.id.btnRepeat);
         btnPlayerMore = (ImageButton) findViewById(R.id.btnPlayerMore);
         playerClose = (ImageButton) findViewById(R.id.playerClose);
         playerHeaderLabel = (TextView) findViewById(R.id.playerHeaderLabel);
@@ -557,6 +590,20 @@ public class MainActivity extends Activity implements
             @Override
             public void onClick(View v) {
                 controller.playNext();
+            }
+        });
+        btnShuffle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                controller.setShuffle(!controller.isShuffle());
+                updateShuffleRepeatIcons();
+            }
+        });
+        btnRepeat.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                controller.setRepeatMode((controller.getRepeatMode() + 1) % 3);
+                updateShuffleRepeatIcons();
             }
         });
         if (btnPlayerMore != null) {
@@ -737,36 +784,19 @@ public class MainActivity extends Activity implements
     }
 
     /**
-     * 播放页「更多」：随机、循环、歌曲信息。
+     * 播放页「更多」：只留歌曲信息。
      *
-     * <p>右栏只留三键之后，这三个低频动作不再各占一个常驻按钮——功能一个不少，
-     * 但视觉上不再和主播放同级。
+     * <p>随机与循环已常驻到播放按钮那一行（点按即切换），不再收进这里。
      */
     private void showPlayerMoreMenu() {
         if (btnPlayerMore == null || controller == null) return;
         Context themed = new android.view.ContextThemeWrapper(this, R.style.Theme_PlayerLite_Popup);
         PopupMenu menu = new PopupMenu(themed, btnPlayerMore);
-        boolean shuffle = controller.isShuffle();
-        int repeat = controller.getRepeatMode();
-        menu.getMenu().add(0, MENU_SHUFFLE, 0, getString(shuffle
-                ? R.string.action_shuffle_on : R.string.action_shuffle));
-        menu.getMenu().add(0, MENU_REPEAT, 1, getString(
-                repeat == PlaybackController.REPEAT_ONE ? R.string.action_repeat_one
-                        : repeat == PlaybackController.REPEAT_ALL ? R.string.action_repeat_all
-                        : R.string.action_repeat));
-        menu.getMenu().add(0, MENU_META, 2, R.string.meta_title);
+        menu.getMenu().add(0, MENU_META, 0, R.string.meta_title);
         menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
             @Override
             public boolean onMenuItemClick(MenuItem item) {
                 switch (item.getItemId()) {
-                    case MENU_SHUFFLE:
-                        controller.setShuffle(!controller.isShuffle());
-                        updatePlayerPage(controller.getCurrentItem());
-                        return true;
-                    case MENU_REPEAT:
-                        controller.setRepeatMode((controller.getRepeatMode() + 1) % 3);
-                        updatePlayerPage(controller.getCurrentItem());
-                        return true;
                     case MENU_META:
                         showMetaPanel();
                         return true;
@@ -1380,6 +1410,8 @@ public class MainActivity extends Activity implements
                 permissionDenied = true;
                 scanning = false;
                 scanRequested = false;
+                root.removeCallbacks(deferredRescan);
+                root.removeCallbacks(scanTimeout);
                 updateCounts();
                 updateEmptyState();
             }
@@ -1391,9 +1423,19 @@ public class MainActivity extends Activity implements
     private void startScan(boolean force) {
         scanRequested = true;
         scanning = true;
+        scanFailed = false;
+        root.removeCallbacks(deferredRescan);
+        root.removeCallbacks(scanTimeout);
+        root.postDelayed(scanTimeout, SCAN_TIMEOUT_MS);
         updateCounts();
         updateEmptyState();
         scanner.scan(force, this);
+    }
+
+    /** 存储变化不立即重扫：等系统把这一批索引写完，避免扫到半截的媒体库。 */
+    private void scheduleRescan() {
+        root.removeCallbacks(deferredRescan);
+        root.postDelayed(deferredRescan, MEDIA_CHANGE_DEBOUNCE_MS);
     }
 
     /** 存储设备接入 / 弹出、系统媒体扫描完成时：强制重扫并按需提示用户。 */
@@ -1406,7 +1448,7 @@ public class MainActivity extends Activity implements
 
             @Override
             public void onMediaScanFinished() {
-                if (hasStoragePermission()) startScan(true);
+                if (hasStoragePermission()) scheduleRescan();
             }
         });
         // 跟随整个页面存活期注册，而不是 onResume/onPause：播放中插拔卡最常见的
@@ -1425,7 +1467,7 @@ public class MainActivity extends Activity implements
             showStorageToast(getString(removed
                     ? R.string.storage_removed : R.string.storage_mounted));
         }
-        startScan(true);
+        scheduleRescan();
     }
 
     /** 当前播放项的文件路径是否落在被弹出的卷上。路径为空时保守地认为「是」。 */
@@ -1448,6 +1490,8 @@ public class MainActivity extends Activity implements
 
     @Override
     public void onScanResult(List<MediaItem> audio, List<MediaItem> video) {
+        root.removeCallbacks(scanTimeout);
+        scanFailed = false;
         audioItems.clear();
         audioItems.addAll(audio);
         videoItems.clear();
@@ -1466,10 +1510,12 @@ public class MainActivity extends Activity implements
 
     @Override
     public void onScanError(String message, boolean permissionIssue) {
+        root.removeCallbacks(scanTimeout);
         scanning = false;
         // 只有真正的权限失败才走「授予权限」，其它（投影不兼容、数据库异常等）
         // 一律当作可重试的扫描失败，避免误导用户去授权一个本就不需要授权的错误。
-        scanned = true;
+        scanned = permissionIssue;
+        scanFailed = !permissionIssue;
         permissionDenied = permissionIssue;
         audioItems.clear();
         videoItems.clear();
@@ -1508,6 +1554,11 @@ public class MainActivity extends Activity implements
         if (permissionDenied) {
             emptyText.setText(R.string.scan_denied);
             emptyAction.setText(R.string.action_grant);
+            emptyAction.setVisibility(View.VISIBLE);
+        } else if (scanFailed) {
+            // 超时或扫描失败：明确报「失败可重试」，而不是误报成「没有找到媒体」
+            emptyText.setText(R.string.scan_failed_hint);
+            emptyAction.setText(R.string.action_rescan);
             emptyAction.setVisibility(View.VISIBLE);
         } else if (scanned) {
             emptyText.setText(R.string.scan_empty);
@@ -1760,6 +1811,32 @@ public class MainActivity extends Activity implements
     }
 
     /**
+     * 播放按钮那行的随机 / 循环两个常驻开关：开态用强调色，关态用普通文字色；
+     * 循环在「顺序 / 列表 / 单曲」间循环，图标与无障碍描述同步切换。
+     */
+    private void updateShuffleRepeatIcons() {
+        if (btnShuffle == null || btnRepeat == null || controller == null) return;
+        int on = color(R.color.accent);
+        int off = color(R.color.stage_text);
+
+        boolean shuffle = controller.isShuffle();
+        btnShuffle.setImageDrawable(new IconDrawable(IconDrawable.SHUFFLE,
+                shuffle ? on : off));
+        btnShuffle.setContentDescription(getString(shuffle
+                ? R.string.action_shuffle_on : R.string.action_shuffle));
+
+        int repeat = controller.getRepeatMode();
+        int repeatIcon = repeat == PlaybackController.REPEAT_ONE
+                ? IconDrawable.REPEAT_ONE : IconDrawable.REPEAT;
+        btnRepeat.setImageDrawable(new IconDrawable(repeatIcon,
+                repeat == PlaybackController.REPEAT_OFF ? off : on));
+        btnRepeat.setContentDescription(getString(
+                repeat == PlaybackController.REPEAT_ONE ? R.string.action_repeat_one
+                        : repeat == PlaybackController.REPEAT_ALL ? R.string.action_repeat_all
+                        : R.string.action_repeat));
+    }
+
+    /**
      * 迷你条与播放页共用一套封面绑定：先看内存缓存，没有就先画几何封面再去取，
      * 取不到（或开关关闭）就一直用几何封面。迟到结果要确认仍是当前条目才应用。
      */
@@ -1878,6 +1955,7 @@ public class MainActivity extends Activity implements
         playerSeek.setEnabled(hasItem);
 
         updatePlayIcons(state);
+        updateShuffleRepeatIcons();
         // 换的是音频还是视频，决定舞台该不该出现、该在哪一格
         refreshStage();
     }

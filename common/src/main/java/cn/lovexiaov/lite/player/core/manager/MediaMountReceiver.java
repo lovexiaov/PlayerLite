@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.Uri;
-import android.os.SystemClock;
 
 /**
  * 监听存储设备接入 / 弹出，以及系统媒体扫描完成。
@@ -27,11 +26,7 @@ public final class MediaMountReceiver extends BroadcastReceiver {
         void onMediaScanFinished();
     }
 
-    /** 批量拷贝时系统会按文件逐个发 MEDIA_SCANNER_FINISHED，节流避免扫描风暴。 */
-    private static final long SCAN_FINISHED_THROTTLE_MS = 2000L;
-
     private final Listener listener;
-    private long lastScanFinishedMs;
 
     public MediaMountReceiver(Listener listener) {
         this.listener = listener;
@@ -74,9 +69,8 @@ public final class MediaMountReceiver extends BroadcastReceiver {
                 || Intent.ACTION_MEDIA_BAD_REMOVAL.equals(action)) {
             listener.onStorageChanged(true, path);
         } else if (Intent.ACTION_MEDIA_SCANNER_FINISHED.equals(action)) {
-            long now = SystemClock.elapsedRealtime();
-            if (now - lastScanFinishedMs < SCAN_FINISHED_THROTTLE_MS) return;
-            lastScanFinishedMs = now;
+            // 逐个入索引的文件都会发一条，合并交给 Activity 侧统一防抖；
+            // 这里不再节流，避免只把第一批广播透传过去、后面的索引还在进行中就开扫。
             listener.onMediaScanFinished();
         }
     }

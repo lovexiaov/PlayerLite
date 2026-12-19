@@ -71,6 +71,8 @@
     <dimen name="lyrics_access_padding_h">12dp</dimen>
     <dimen name="lyrics_access_padding_v">5dp</dimen>
     <dimen name="lyrics_inset">18dp</dimen>
+    <!-- 歌词正文字号（sp）：车机档由 fontScale 再放大，这里不重复放大 -->
+    <dimen name="lyrics_text_size">17sp</dimen>
 
     <!-- 视频舞台 -->
     <dimen name="stage_scrim_top">56dp</dimen>
