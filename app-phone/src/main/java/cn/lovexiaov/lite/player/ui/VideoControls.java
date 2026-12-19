@@ -431,11 +431,25 @@ final class VideoControls implements View.OnClickListener, SeekBar.OnSeekBarChan
     /**
      * Surface 被系统重建过（旋转、进出窗口），里面那帧已经没了，
      * 停帧策略失效，必须回到占位图，否则就是一块黑。
+     *
+     * <p>这里不能因为 frameReady 为 true 就跳过：那恰恰是「画面正在显示」的时候，
+     * 一旦 Surface 重建，旧帧随之销毁；而 MediaPlayer 的 {@code setSurface} 不会再
+     * 回调 {@code MEDIA_INFO_VIDEO_RENDERING_START}，占位图不恢复、也没有首帧信号
+     * 来收掉它，播放器就一直对着一块空 Surface 播——这正是偶发黑屏的根因。
      */
     void onSurfaceRecreated() {
-        if (!videoActive || frameReady) return;
+        if (!videoActive) return;
+        // Surface 重建后旧帧已不存在，重新等一次首帧（VLC 会重新收到 Event.Vout）
+        frameReady = false;
         frameCovered = false;
         art.setVisibility(View.VISIBLE);
+        // 重绑后重挂首帧兜底：系统解码器 setSurface 后不再发 RENDERING_START，
+        // 靠这条在进度开始走时把占位图收掉，避免它永久盖住画面。
+        handler.removeCallbacks(firstFrameFallback);
+        firstFrameRetries = 0;
+        if (playing) {
+            handler.postDelayed(firstFrameFallback, 1200L);
+        }
     }
 
     void onProgress(int pos, int dur) {
@@ -535,8 +549,18 @@ final class VideoControls implements View.OnClickListener, SeekBar.OnSeekBarChan
         if (!videoActive) return;
         int id = v.getId();
         if (id == R.id.stageTap) {
-            setControlsVisible(!controlsVisible);
-            if (controlsVisible) scheduleHide();
+            // 播放中：tap 循环 hide/visible + 定时淡出，符合沉浸式默认。
+            // 暂停/结束/错误：SPEC「暂停时常显」——控制层本身就是状态表达，
+            // 用户误触把它藏掉后还要再点一次才能找到重播/下一条。
+            // 所以在 decision state 下 tap 只负责「保证可见」，不做翻转。
+            if (playing) {
+                setControlsVisible(!controlsVisible);
+                if (controlsVisible) scheduleHide();
+            } else {
+                if (!controlsVisible) {
+                    setControlsVisible(true);
+                }
+            }
             return;
         }
         if (!overlayEnabled && id != R.id.stageFullscreen && id != R.id.stageExit) return;

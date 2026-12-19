@@ -14,7 +14,7 @@
     <dimen name="thumb_height">54dp</dimen>
 
     <dimen name="play_big">60dp</dimen>
-    <dimen name="play_mid">48dp</dimen>
+    <dimen name="play_mid">56dp</dimen>
     <dimen name="touch_target">48dp</dimen>
 
     <dimen name="gutter">16dp</dimen>

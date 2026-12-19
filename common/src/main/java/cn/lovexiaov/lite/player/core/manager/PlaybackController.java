@@ -577,8 +577,13 @@ public final class PlaybackController {
         int max = getDuration();
         int target = Math.max(0, Math.min(positionMs, max > 0 ? max : positionMs));
         try {
-            player.seekTo(target);
-            notifyProgress(getPosition(), max);
+            // 与 Surface 重绑路径统一用精确 seek：默认的 SEEK_PREVIOUS_SYNC 会把
+            // 视频吸附到目标前最近的关键帧，音频却精确落到目标，长 GOP / 录屏
+            // 片源就会音画错位——这正是「偶尔」音视频不同步的来源。
+            seekExact(player, target);
+            // seek 是异步的，此刻 getPosition() 仍是旧值（或关键帧位置），直接上报
+            // 会让进度条先跳回、500ms 后才被 progressRunnable 纠正，看起来也像不同步。
+            notifyProgress(target, max);
         } catch (IllegalStateException e) {
             // prepare 尚未完成时拖动会被忽略，不影响后续播放
         }

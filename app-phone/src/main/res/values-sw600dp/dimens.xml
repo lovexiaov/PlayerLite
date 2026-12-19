@@ -13,7 +13,9 @@
     <dimen name="thumb_width">120dp</dimen>
     <dimen name="thumb_height">68dp</dimen>
     <dimen name="play_big">72dp</dimen>
-    <dimen name="touch_target">56dp</dimen>
+    <dimen name="play_mid">68dp</dimen>
+    <!-- 车机 / 平板档触摸区再跳一级，56→64dp 让 ±10s / 全屏这些侧键也好点 -->
+    <dimen name="touch_target">64dp</dimen>
 
     <dimen name="gutter">24dp</dimen>
     <dimen name="gutter_small">16dp</dimen>

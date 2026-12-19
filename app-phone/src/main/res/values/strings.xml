@@ -5,6 +5,10 @@
     <!-- 主导航 -->
     <string name="tab_audio">音乐</string>
     <string name="tab_video">视频</string>
+    <string name="tab_role_audio_selected">音乐，标签页，已选中</string>
+    <string name="tab_role_audio">音乐，标签页</string>
+    <string name="tab_role_video_selected">视频，标签页，已选中</string>
+    <string name="tab_role_video">视频，标签页</string>
     <string name="library_title">媒体库</string>
     <string name="count_audio">%1$d 首</string>
     <string name="count_video">%1$d 个</string>
@@ -127,4 +131,9 @@
     <string name="car_forward">快进 10 秒</string>
     <string name="car_rewind">快退 10 秒</string>
     <string name="car_empty">请先从列表选择一项</string>
+
+    <!-- 存储设备接入 / 弹出 -->
+    <string name="storage_mounted">检测到存储设备接入，已重新扫描</string>
+    <string name="storage_removed">检测到存储设备弹出，已重新扫描</string>
+    <string name="storage_ejected_playing">正在播放的文件所在设备已弹出，播放已停止</string>
 </resources>

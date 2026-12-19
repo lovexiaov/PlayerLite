@@ -12,7 +12,8 @@
         <clip>
             <shape android:shape="rectangle">
                 <corners android:radius="2dp" />
-                <solid android:color="#FFF2F2F7" />
+                <!-- 强调色 60% 不透明，避免在亮/彩视频画面上像一块白贴片 -->
+                <solid android:color="#997FB2E5" />
             </shape>
         </clip>
     </item>

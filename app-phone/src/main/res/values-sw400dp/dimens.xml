@@ -13,6 +13,8 @@
     <dimen name="thumb_width">104dp</dimen>
     <dimen name="thumb_height">58dp</dimen>
     <dimen name="play_big">64dp</dimen>
+    <!-- 舞台播放键跟上 sw 桶递增，sw360→sw600 从 56→68dp -->
+    <dimen name="play_mid">60dp</dimen>
 
     <dimen name="gutter">20dp</dimen>
     <dimen name="gutter_small">14dp</dimen>

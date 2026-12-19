@@ -111,8 +111,23 @@ public final class TabsBar extends LinearLayout {
             tab.setTextColor(on ? colorSelected : colorNormal);
             tab.getPaint().setFakeBoldText(on);
             tab.setSelected(on);
+            tab.setContentDescription(buildContentDescription(i, on));
             tab.invalidate();
         }
+    }
+
+    /** 给 tab 补上 role + aria-selected contentDescription，TalkBack 直接读这条 */
+    private CharSequence buildContentDescription(int index, boolean selected) {
+        int label = index == 0 ? R.string.tab_audio : R.string.tab_video;
+        String base = getContext().getString(label);
+        if (selected) {
+            return getContext().getString(index == 0
+                    ? R.string.tab_role_audio_selected
+                    : R.string.tab_role_video_selected, base);
+        }
+        return getContext().getString(index == 0
+                ? R.string.tab_role_audio
+                : R.string.tab_role_video, base);
     }
 
     @Override

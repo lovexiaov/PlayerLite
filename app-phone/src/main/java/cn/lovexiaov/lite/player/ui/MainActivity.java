@@ -6,9 +6,11 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.SystemClock;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
@@ -39,6 +41,7 @@ import cn.lovexiaov.lite.player.core.data.Settings;
 import cn.lovexiaov.lite.player.core.data.SongMetaStore;
 import cn.lovexiaov.lite.player.core.manager.CarMediaKeys;
 import cn.lovexiaov.lite.player.core.manager.CarMediaSession;
+import cn.lovexiaov.lite.player.core.manager.MediaMountReceiver;
 import cn.lovexiaov.lite.player.core.manager.PlaybackController;
 import cn.lovexiaov.lite.player.core.model.Lyrics;
 import cn.lovexiaov.lite.player.core.model.MediaItem;
@@ -148,6 +151,8 @@ public class MainActivity extends Activity implements
     private VideoStageHost stageHost;
 
     private MediaScanner scanner;
+    private MediaMountReceiver mediaMountReceiver;
+    private long lastStorageToastMs;
     private PlaybackController controller;
     private CarMediaKeys carKeys;
     private CarMediaSession carSession;
@@ -227,6 +232,23 @@ public class MainActivity extends Activity implements
                 }
             };
 
+    /** 车机大屏远距离观看的字体放大系数；改这一个数字即可整体调大/调小字号。 */
+    private static final float CAR_FONT_SCALE = 1.3f;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        // 车机 / 大屏（sw≥480dp，如帝豪GL 8寸 1280x720@240dpi）远距离观看，
+        // 字体整体放大；手机端（sw<480dp）保持原样。
+        // 用 Resources 全局更新，Dialog / PopupMenu 等也一起放大。
+        if (newBase.getResources().getConfiguration().smallestScreenWidthDp >= 480) {
+            Resources res = newBase.getResources();
+            Configuration config = new Configuration(res.getConfiguration());
+            config.fontScale = CAR_FONT_SCALE;
+            res.updateConfiguration(config, res.getDisplayMetrics());
+        }
+        super.attachBaseContext(newBase);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -237,6 +259,7 @@ public class MainActivity extends Activity implements
         scanner = MediaScanner.getInstance(this);
         controller = PlaybackController.getInstance(this);
         setupCarKeys();
+        setupMediaMountReceiver();
 
         artworkLoader = ArtworkLoader.getInstance(this);
         artworkEnabled = Settings.isArtworkEnabled(this);
@@ -372,6 +395,7 @@ public class MainActivity extends Activity implements
         // 否则系统回收重建后旧页面仍每 500ms 收到进度回调并操作已失效的 View。
         // clearListener 只清「仍是自己」的那一份，避免旧 onDestroy 晚于新 onCreate 时误清新页面。
         if (controller != null) controller.clearListener(this);
+        if (mediaMountReceiver != null) mediaMountReceiver.unregister(this);
         // 旋转不停止播放、也不断开车机 Session：只有真正退出界面才释放
         if (isFinishing()) {
             if (legacyMediaReceiver) {
@@ -981,7 +1005,11 @@ public class MainActivity extends Activity implements
         // 横屏矮屏（320dp 高手机转屏）里正文本身就要占满右栏，
         // 视觉区只剩二三十 dp，再塞封面只会盖住歌名，索性整块收起。
         boolean hide = measured
-                && available < UiDimens.px(this, R.dimen.player_cover_min);
+                && available < UiDimens.px(this, R.dimen.player_cover_min)
+                // 歌词模式视觉区让位给 LyricsView：封面必须 GONE。
+                // 这里 OR 进 lyricsMode，避免 onGlobalLayout 在每次布局
+                // 变化时把 updatePlayerPage() 里的 GONE 又复活成 VISIBLE。
+                || lyricsMode;
         if (playerCover.getVisibility() != (hide ? View.GONE : View.VISIBLE)) {
             playerCover.setVisibility(hide ? View.GONE : View.VISIBLE);
         }
@@ -1366,6 +1394,56 @@ public class MainActivity extends Activity implements
         updateCounts();
         updateEmptyState();
         scanner.scan(force, this);
+    }
+
+    /** 存储设备接入 / 弹出、系统媒体扫描完成时：强制重扫并按需提示用户。 */
+    private void setupMediaMountReceiver() {
+        mediaMountReceiver = new MediaMountReceiver(new MediaMountReceiver.Listener() {
+            @Override
+            public void onStorageChanged(boolean removed, String path) {
+                handleStorageChanged(removed, path);
+            }
+
+            @Override
+            public void onMediaScanFinished() {
+                if (hasStoragePermission()) startScan(true);
+            }
+        });
+        // 跟随整个页面存活期注册，而不是 onResume/onPause：播放中插拔卡最常见的
+        // 场景是后台听音乐——那时 Activity 已 onPause 但未销毁，若随前台注销就收不到。
+        mediaMountReceiver.register(this);
+    }
+
+    private void handleStorageChanged(boolean removed, String path) {
+        if (!hasStoragePermission()) return;
+        // 弹出设备：如果当前播放的文件就在这张卡上，停止播放并提示，避免对着
+        // 一个已经不存在的 Uri 继续播（解码器随即报错、画面黑屏）。
+        if (removed && path != null && currentItemOnVolume(path)) {
+            controller.stop();
+            showStorageToast(getString(R.string.storage_ejected_playing));
+        } else {
+            showStorageToast(getString(removed
+                    ? R.string.storage_removed : R.string.storage_mounted));
+        }
+        startScan(true);
+    }
+
+    /** 当前播放项的文件路径是否落在被弹出的卷上。路径为空时保守地认为「是」。 */
+    private boolean currentItemOnVolume(String volumePath) {
+        MediaItem current = controller.getCurrentItem();
+        if (current == null) return false;
+        String filePath = current.getFilePath();
+        if (filePath == null || filePath.isEmpty()) return true;
+        String volume = volumePath.endsWith("/") ? volumePath : volumePath + "/";
+        return filePath.startsWith(volume);
+    }
+
+    /** 插拔卡短时间内系统会连发多条广播，节流避免连续弹 Toast 盖住屏幕。 */
+    private void showStorageToast(String message) {
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastStorageToastMs < 1500L) return;
+        lastStorageToastMs = now;
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
     @Override
