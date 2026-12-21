@@ -18,7 +18,7 @@ android {
 }
 
 dependencies {
-    testImplementation 'junit:junit:4.12'
+    testImplementation 'junit:junit:4.13.2'
 
     // 软解兜底。libVLC 3.x 的 minSdk 是 17，能保住 API 19；它默认仍优先走 MediaCodec，
     // 缺硬件解码器时才落到自带的 FFmpeg 模块。
