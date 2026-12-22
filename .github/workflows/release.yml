@@ -23,7 +23,7 @@ jobs:
     env:
       # release keystore 的证书指纹（SHA-256，小写无冒号）。
       # 构建完用它确认产物真的由本项目的签名签发——口令错了、退化成 debug 签名都会在这里被拦下。
-      EXPECTED_CERT_SHA256: 9c388f10d5cf491427f8221e35b38e5df9e8392d741d48ac820567efa4cbde6b
+      EXPECTED_CERT_SHA256: 5bf078b1b40dbd61ecaddd0fedbfc084cc1cb4b6ff268a7b193199d519286777
 
     steps:
       - name: 检出代码
